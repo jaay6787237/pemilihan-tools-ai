@@ -103,10 +103,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Kolom Kiri: Judul & Proposisi Nilai */}
           <div className="lg:col-span-7 space-y-5">
-            <p className="text-xs sm:text-sm font-semibold text-blue-100 tracking-wide">
-              Riset Empiris 99 Mahasiswa · {totalAlternatives} Tools AI Gratis Teruji · Tanpa Login
-            </p>
-
             <h1 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold leading-[1.15] tracking-tight text-white [text-wrap:balance]">
               Temukan Tools AI Gratis Terbaik untuk Tugas Kuliah Anda
             </h1>
