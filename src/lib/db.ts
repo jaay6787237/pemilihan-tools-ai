@@ -44,9 +44,13 @@ export async function ensureSchemaInitialized(): Promise<void> {
         keakuratan_informasi NUMERIC(6, 4) NOT NULL,
         pemahaman_prompt NUMERIC(6, 4) NOT NULL,
         pembatasan_limit_token NUMERIC(6, 4) NOT NULL,
-        is_locked BOOLEAN NOT NULL DEFAULT FALSE,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        rank_order INTEGER NOT NULL DEFAULT 1
       )
+    `;
+
+    await sql`
+      ALTER TABLE alternatives
+      ADD COLUMN IF NOT EXISTS rank_order INTEGER NOT NULL DEFAULT 1
     `;
 
     for (const alt of DEFAULT_SURVEY_ALTERNATIVES) {
@@ -54,7 +58,7 @@ export async function ensureSchemaInitialized(): Promise<void> {
         INSERT INTO alternatives (
           slug, name, developer, description, official_url,
           keandalan, kelengkapan_fitur, kemudahan_penggunaan,
-          keakuratan_informasi, pemahaman_prompt, pembatasan_limit_token, is_locked
+          keakuratan_informasi, pemahaman_prompt, pembatasan_limit_token, rank_order
         ) VALUES (
           ${alt.slug},
           ${alt.name},
@@ -67,7 +71,7 @@ export async function ensureSchemaInitialized(): Promise<void> {
           ${alt.scores.keakuratanInformasi},
           ${alt.scores.pemahamanPrompt},
           ${alt.scores.pembatasanLimitToken},
-          TRUE
+          ${alt.rankOrder ?? 1}
         )
         ON CONFLICT (slug) DO NOTHING
       `;

@@ -1,7 +1,9 @@
 import {
   CRITERIA_METADATA,
-  DEFAULT_PRIORITY_ORDER,
-  LOCKED_SLOT_WEIGHTS,
+  CRITERION_OPTIONS_ORDER,
+  DEFAULT_PRIMARY_PRIORITY,
+  PRIMARY_PRIORITY_WEIGHT,
+  SECONDARY_WEIGHT_POOL,
   TASK_RECOMMENDATIONS_BY_SLUG,
 } from '../data/surveySeed';
 import type {
@@ -17,84 +19,67 @@ import type {
  * SawCalculatorService
  * --------------------
  * Implementasi OOP murni metode Simple Additive Weighting (SAW)
- * dengan normalisasi Benefit & Cost, pembobotan slot prioritas dinamis,
- * serta penerjemahan hasil ke narasi & lencana kualitatif ramah mahasiswa.
+ * dengan model Opsi B (1 Prioritas Utama):
+ * - Kriteria Prioritas Utama memperoleh bobot dominan 40% (0.4000).
+ * - Sisa 60% (0.6000) didistribusikan secara proporsional ke 5 kriteria lain
+ *   mengikuti rasio bobot empiris survei 99 mahasiswa (total tepat 1.0000).
  */
 export class SawCalculatorService {
-  private readonly slotWeights: readonly number[];
+  private readonly primaryWeight: number;
+  private readonly secondaryPool: number;
 
-  constructor(slotWeights: readonly number[] = LOCKED_SLOT_WEIGHTS) {
-    this.slotWeights = slotWeights;
+  constructor(
+    primaryWeight: number = PRIMARY_PRIORITY_WEIGHT,
+    secondaryPool: number = SECONDARY_WEIGHT_POOL,
+  ) {
+    this.primaryWeight = primaryWeight;
+    this.secondaryPool = secondaryPool;
   }
 
   /**
-   * Memvalidasi bahwa susunan prioritas memuat tepat 6 kriteria unik.
+   * Menghitung peta bobot dinamis untuk keenam kriteria berdasarkan 1 Prioritas Utama.
    */
-  public normalizePriorityOrder(order: CriterionKey[]): CriterionKey[] {
-    const validKeys = new Set<CriterionKey>(DEFAULT_PRIORITY_ORDER);
-    const seen = new Set<CriterionKey>();
-    const cleaned: CriterionKey[] = [];
+  public computeDynamicWeights(
+    primaryCriterion: CriterionKey = DEFAULT_PRIMARY_PRIORITY,
+  ): Record<CriterionKey, number> {
+    const validPrimary = CRITERIA_METADATA[primaryCriterion]
+      ? primaryCriterion
+      : DEFAULT_PRIMARY_PRIORITY;
 
-    for (const key of order) {
-      if (validKeys.has(key) && !seen.has(key)) {
-        seen.add(key);
-        cleaned.push(key);
+    const remainingSurveySum = CRITERION_OPTIONS_ORDER.reduce((sum, key) => {
+      if (key === validPrimary) return sum;
+      return sum + CRITERIA_METADATA[key].surveyWeight;
+    }, 0);
+
+    const weights = {} as Record<CriterionKey, number>;
+    for (const key of CRITERION_OPTIONS_ORDER) {
+      if (key === validPrimary) {
+        weights[key] = this.primaryWeight;
+      } else {
+        const baseWeight = CRITERIA_METADATA[key].surveyWeight;
+        weights[key] =
+          remainingSurveySum > 0
+            ? this.secondaryPool * (baseWeight / remainingSurveySum)
+            : this.secondaryPool / (CRITERION_OPTIONS_ORDER.length - 1);
       }
     }
 
-    for (const fallback of DEFAULT_PRIORITY_ORDER) {
-      if (!seen.has(fallback)) {
-        seen.add(fallback);
-        cleaned.push(fallback);
-      }
-    }
-
-    return cleaned.slice(0, DEFAULT_PRIORITY_ORDER.length);
+    return weights;
   }
 
   /**
-   * Menukar dua kriteria pada susunan prioritas (digunakan oleh dropdown auto-swap & tombol naik/turun).
+   * Mengurutkan kriteria tampilan: Prioritas Utama di urutan pertama,
+   * diikuti 5 kriteria lainnya sesuai urutan bobot survei.
    */
-  public swapPriorityAt(
-    order: CriterionKey[],
-    targetSlotIndex: number,
-    newCriterion: CriterionKey,
-  ): CriterionKey[] {
-    const next = [...this.normalizePriorityOrder(order)];
-    if (targetSlotIndex < 0 || targetSlotIndex >= next.length) {
-      return next;
-    }
+  public getOrderedCriteria(primaryCriterion: CriterionKey): CriterionKey[] {
+    const validPrimary = CRITERIA_METADATA[primaryCriterion]
+      ? primaryCriterion
+      : DEFAULT_PRIMARY_PRIORITY;
 
-    const existingIndex = next.indexOf(newCriterion);
-    if (existingIndex === -1 || existingIndex === targetSlotIndex) {
-      return next;
-    }
-
-    const displaced = next[targetSlotIndex];
-    next[targetSlotIndex] = newCriterion;
-    next[existingIndex] = displaced;
-    return next;
-  }
-
-  public movePriority(
-    order: CriterionKey[],
-    index: number,
-    direction: 'up' | 'down',
-  ): CriterionKey[] {
-    const next = [...this.normalizePriorityOrder(order)];
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (
-      index < 0 ||
-      index >= next.length ||
-      targetIndex < 0 ||
-      targetIndex >= next.length
-    ) {
-      return next;
-    }
-    const temp = next[index];
-    next[index] = next[targetIndex];
-    next[targetIndex] = temp;
-    return next;
+    return [
+      validPrimary,
+      ...CRITERION_OPTIONS_ORDER.filter((key) => key !== validPrimary),
+    ];
   }
 
   /**
@@ -102,13 +87,17 @@ export class SawCalculatorService {
    */
   public calculateRankings(
     alternatives: AlternativeRecord[],
-    priorityOrder: CriterionKey[],
+    primaryCriterion: CriterionKey = DEFAULT_PRIMARY_PRIORITY,
   ): RankedAlternative[] {
     if (alternatives.length === 0) {
       return [];
     }
 
-    const orderedCriteria = this.normalizePriorityOrder(priorityOrder);
+    const validPrimary = CRITERIA_METADATA[primaryCriterion]
+      ? primaryCriterion
+      : DEFAULT_PRIMARY_PRIORITY;
+    const dynamicWeights = this.computeDynamicWeights(validPrimary);
+    const orderedCriteria = this.getOrderedCriteria(validPrimary);
 
     // 1. Hitung nilai ekstrem (max untuk benefit, min untuk cost) tiap kriteria
     const extrema: Record<CriterionKey, number> = {
@@ -123,40 +112,37 @@ export class SawCalculatorService {
     // 2. Normalisasi matriks & akumulasi skor preferensi SAW internal
     const rawRanked = alternatives.map((alt) => {
       let preferenceScore = 0;
-      const evaluations: CriterionEvaluation[] = orderedCriteria.map(
-        (key, slotIdx) => {
-          const meta = CRITERIA_METADATA[key];
-          const rawVal = alt.scores[key];
-          const extreme = extrema[key];
+      const evaluations: CriterionEvaluation[] = orderedCriteria.map((key) => {
+        const meta = CRITERIA_METADATA[key];
+        const rawVal = alt.scores[key];
+        const extreme = extrema[key];
 
-          let normalizedRatio = 0;
-          if (meta.nature === 'benefit') {
-            normalizedRatio = extreme > 0 ? rawVal / extreme : 0;
-          } else {
-            normalizedRatio = rawVal > 0 ? extreme / rawVal : 0;
-          }
+        let normalizedRatio = 0;
+        if (meta.nature === 'benefit') {
+          normalizedRatio = extreme > 0 ? rawVal / extreme : 0;
+        } else {
+          normalizedRatio = rawVal > 0 ? extreme / rawVal : 0;
+        }
 
-          normalizedRatio = Math.max(0, Math.min(1, normalizedRatio));
-          const weight = this.slotWeights[slotIdx] ?? 0;
-          preferenceScore += normalizedRatio * weight;
+        normalizedRatio = Math.max(0, Math.min(1, normalizedRatio));
+        preferenceScore += normalizedRatio * dynamicWeights[key];
 
-          const { badge, tier } = this.classifyCriterionBadge(
-            key,
-            normalizedRatio,
-          );
+        const { badge, tier } = this.classifyCriterionBadge(
+          key,
+          normalizedRatio,
+        );
 
-          return {
-            key,
-            label: meta.label,
-            shortLabel: meta.shortLabel,
-            priorityRank: slotIdx + 1,
-            normalizedRatio,
-            barPercent: Math.max(18, Math.round(normalizedRatio * 100)),
-            badge,
-            tier,
-          };
-        },
-      );
+        return {
+          key,
+          label: meta.label,
+          shortLabel: meta.shortLabel,
+          isPrimary: key === validPrimary,
+          normalizedRatio,
+          barPercent: Math.max(18, Math.round(normalizedRatio * 100)),
+          badge,
+          tier,
+        };
+      });
 
       return {
         alternative: alt,
@@ -181,7 +167,6 @@ export class SawCalculatorService {
         24,
         Math.round((entry.preferenceScore / topScore) * 100),
       );
-      const topPriorities = orderedCriteria.slice(0, 2);
       const strongestEvals = [...entry.evaluations]
         .sort((a, b) => b.normalizedRatio - a.normalizedRatio)
         .slice(0, 3);
@@ -190,13 +175,13 @@ export class SawCalculatorService {
       const winnerNarrative = this.buildWinnerNarrative(
         entry.alternative,
         entry.evaluations,
-        topPriorities,
+        validPrimary,
       );
       const rankNarrative = this.buildRankNarrative(
         rank,
         entry.alternative,
         entry.evaluations,
-        topPriorities,
+        validPrimary,
       );
       const strengthHighlights = strongestEvals.map((ev) =>
         this.describeStrength(ev),
@@ -257,7 +242,7 @@ export class SawCalculatorService {
       return {
         key: leftEval.key,
         label: leftEval.label,
-        priorityRank: leftEval.priorityRank,
+        isPrimary: leftEval.isPrimary,
         leftBarPercent: leftEval.barPercent,
         rightBarPercent: rightEval.barPercent,
         leftBadge: leftEval.badge,
@@ -291,7 +276,7 @@ export class SawCalculatorService {
 
     const summaryHeadline =
       leftWins > rightWins
-        ? `${left.alternative.name} unggul di lebih banyak aspek sesuai susunan prioritas Anda.`
+        ? `${left.alternative.name} unggul di lebih banyak aspek sesuai prioritas utama Anda.`
         : rightWins > leftWins
           ? `${right.alternative.name} unggul di lebih banyak aspek kriteria dibandingkan ${left.alternative.name}.`
           : `${left.alternative.name} dan ${right.alternative.name} memiliki kekuatan yang saling melengkapi.`;
@@ -341,40 +326,42 @@ export class SawCalculatorService {
   private buildWinnerNarrative(
     alt: AlternativeRecord,
     evaluations: CriterionEvaluation[],
-    topPriorities: CriterionKey[],
+    primaryCriterion: CriterionKey,
   ): string {
-    const p1 = CRITERIA_METADATA[topPriorities[0]].label.toLowerCase();
-    const p2 = CRITERIA_METADATA[topPriorities[1]].label.toLowerCase();
-    const topMatches = evaluations
-      .filter((e) => e.tier === 'top' || e.tier === 'high')
+    const primaryLabel = CRITERIA_METADATA[primaryCriterion].label.toLowerCase();
+    const primaryEval = evaluations.find((e) => e.key === primaryCriterion);
+    const otherStandouts = evaluations
+      .filter(
+        (e) =>
+          e.key !== primaryCriterion && (e.tier === 'top' || e.tier === 'high'),
+      )
       .slice(0, 2)
       .map((e) => e.label.toLowerCase());
 
-    const highlightPhrase =
-      topMatches.length > 0
-        ? this.joinIndonesianList(topMatches)
-        : `${p1} dan ${p2}`;
+    const secondaryPhrase =
+      otherStandouts.length > 0
+        ? `sekaligus didukung keunggulan pada ${this.joinIndonesianList(otherStandouts)}`
+        : 'serta performa yang seimbang pada aspek pendukung lainnya';
 
-    return `${alt.name} tampil sebagai rekomendasi paling sesuai karena menyeimbangkan prioritas utama Anda pada ${p1} dan ${p2}, sekaligus mencatat performa kuat pada ${highlightPhrase}.`;
+    return `${alt.name} tampil sebagai rekomendasi terbaik sesuai prioritas utama Anda pada ${primaryLabel} (${primaryEval?.badge.toLowerCase() ?? 'unggul'}), ${secondaryPhrase}.`;
   }
 
   private buildRankNarrative(
     rank: number,
     alt: AlternativeRecord,
     evaluations: CriterionEvaluation[],
-    topPriorities: CriterionKey[],
+    primaryCriterion: CriterionKey,
   ): string {
-    const p1Eval = evaluations.find((e) => e.key === topPriorities[0]);
-    const p2Eval = evaluations.find((e) => e.key === topPriorities[1]);
+    const primaryEval = evaluations.find((e) => e.key === primaryCriterion);
     const bestEval = [...evaluations].sort(
       (a, b) => b.normalizedRatio - a.normalizedRatio,
     )[0];
 
     if (rank === 1) {
-      return `Berdasarkan urutan prioritas yang Anda susun, ${alt.name} menempati posisi pertama berkat keseimbangan performa di seluruh aspek penting, terutama pada ${bestEval.label.toLowerCase()} (${bestEval.badge.toLowerCase()}) serta dukungan kuat untuk ${p1Eval?.label.toLowerCase() ?? 'prioritas utama'}.`;
+      return `Berdasarkan prioritas utama Anda pada ${primaryEval?.label.toLowerCase() ?? 'aspek pilihan'}, ${alt.name} menempati posisi teratas berkat kombinasi performa ${primaryEval?.badge.toLowerCase() ?? 'kuat'} di kriteria pilihan Anda serta nilai menonjol pada ${bestEval.label.toLowerCase()}.`;
     }
 
-    return `${alt.name} berada di peringkat ke-${rank}. Keunggulan paling menonjol terletak pada ${bestEval.label.toLowerCase()} dengan predikat ${bestEval.badge.toLowerCase()}, sementara performa pada prioritas teratas Anda (${p1Eval?.label.toLowerCase()} dan ${p2Eval?.label.toLowerCase()}) berada di kategori ${p1Eval?.badge.toLowerCase() ?? 'cukup baik'}.`;
+    return `${alt.name} berada di peringkat ke-${rank}. Keunggulan paling menonjol terletak pada ${bestEval.label.toLowerCase()} dengan predikat ${bestEval.badge.toLowerCase()}, sementara performa pada prioritas utama pilihan Anda (${primaryEval?.label.toLowerCase()}) berada di kategori ${primaryEval?.badge.toLowerCase() ?? 'cukup baik'}.`;
   }
 
   private describeStrength(ev: CriterionEvaluation): string {

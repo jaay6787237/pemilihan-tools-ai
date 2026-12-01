@@ -19,8 +19,7 @@ interface DbAlternativeRow {
   keakuratan_informasi: string | number;
   pemahaman_prompt: string | number;
   pembatasan_limit_token: string | number;
-  is_locked: boolean;
-  created_at?: string;
+  rank_order?: number;
 }
 
 function mapRowToRecord(row: DbAlternativeRow): AlternativeRecord {
@@ -39,8 +38,7 @@ function mapRowToRecord(row: DbAlternativeRow): AlternativeRecord {
       pemahamanPrompt: Number(row.pemahaman_prompt),
       pembatasanLimitToken: Number(row.pembatasan_limit_token),
     },
-    isLocked: Boolean(row.is_locked),
-    createdAt: row.created_at,
+    rankOrder: row.rank_order ?? 1,
   };
 }
 
@@ -70,9 +68,10 @@ export class ServerAlternativeRepository {
         id, slug, name, developer, description, official_url,
         keandalan, kelengkapan_fitur, kemudahan_penggunaan,
         keakuratan_informasi, pemahaman_prompt, pembatasan_limit_token,
-        is_locked, created_at
+        rank_order
       FROM alternatives
-      ORDER BY is_locked DESC, id ASC
+      ORDER BY rank_order ASC, id ASC
+      LIMIT 5
     `) as DbAlternativeRow[];
 
     return {

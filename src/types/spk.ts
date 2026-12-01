@@ -24,6 +24,7 @@ export interface CriterionMeta {
   shortLabel: string;
   description: string;
   nature: CriterionNature;
+  surveyWeight: number;
 }
 
 export interface CriteriaScores {
@@ -43,15 +44,14 @@ export interface AlternativeRecord {
   description: string;
   officialUrl: string;
   scores: CriteriaScores;
-  isLocked: boolean;
-  createdAt?: string;
+  rankOrder?: number;
 }
 
 export interface CriterionEvaluation {
   key: CriterionKey;
   label: string;
   shortLabel: string;
-  priorityRank: number;
+  isPrimary: boolean;
   normalizedRatio: number; // 0..1 internal ratio for progress bar rendering (never rendered as decimal text)
   barPercent: number; // Integer 0..100 for CSS width only
   badge: QualitativeBadge;
@@ -77,7 +77,7 @@ export interface ComparisonPairResult {
   criteriaComparisons: Array<{
     key: CriterionKey;
     label: string;
-    priorityRank: number;
+    isPrimary: boolean;
     leftBarPercent: number;
     rightBarPercent: number;
     leftBadge: QualitativeBadge;

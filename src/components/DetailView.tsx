@@ -161,20 +161,25 @@ export const DetailView: React.FC<DetailViewProps> = ({
           Rincian Performa per Kriteria
         </h2>
         <p className="text-sm text-slate-600 mt-1 mb-6">
-          Disusun mengikuti urutan prioritas kriteria yang Anda tetapkan dari paling utama.
+          Menampilkan performa pada Prioritas Utama pilihan Anda beserta lima aspek pendukung
+          lainnya.
         </p>
 
         <div className="space-y-4">
           {selected.evaluations.map((ev) => (
             <div
               key={ev.key}
-              className="rounded-xl border-2 border-[#0F172A] bg-white p-4 space-y-2.5"
+              className={`rounded-xl border-2 border-[#0F172A] p-4 space-y-2.5 ${
+                ev.isPrimary ? 'bg-[#FFF1E8]' : 'bg-white'
+              }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md border border-[#0F172A] bg-[#FFF1E8] text-xs font-extrabold text-[#0F172A]">
-                    Prioritas {ev.priorityRank}
-                  </span>
+                  {ev.isPrimary && (
+                    <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md border border-[#0F172A] bg-[#F59E0B] text-xs font-extrabold text-[#0F172A]">
+                      Prioritas Utama
+                    </span>
+                  )}
                   <span className="font-display font-bold text-sm sm:text-base text-[#0F172A]">
                     {ev.label}
                   </span>

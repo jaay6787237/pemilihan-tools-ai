@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,41 @@ import { ServerAlternativeRepository } from './src/repositories/ServerAlternativ
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+function getArgValue(flag: string): string | undefined {
+  const index = process.argv.indexOf(flag);
+  if (index !== -1 && index + 1 < process.argv.length) {
+    return process.argv[index + 1];
+  }
+  const prefix = `${flag}=`;
+  const matched = process.argv.find((arg) => arg.startsWith(prefix));
+  return matched ? matched.slice(prefix.length) : undefined;
+}
+
+function resolvePort(): number {
+  const cliPort = Number(getArgValue('--port'));
+  if (Number.isInteger(cliPort) && cliPort > 0) {
+    return cliPort;
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+
+  if (!isProd && envPort > 0 && envPort === nginxPort) {
+    return Number(process.env.DEFAULT_APP_PORT) || 3000;
+  }
+
+  if (Number.isInteger(envPort) && envPort > 0) {
+    return envPort;
+  }
+
+  return Number(process.env.DEFAULT_APP_PORT) || 3000;
+}
+
+function resolveHost(): string {
+  return getArgValue('--host') || '0.0.0.0';
+}
 
 async function createApp() {
   const app = express();
@@ -30,12 +65,28 @@ async function createApp() {
 
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+    const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
+      createViteServer({
+        server: {
+          middlewareMode: true,
+          allowedHosts: true,
+        },
+        appType: 'spa',
+      }),
+    );
+
+    vitePromise.catch((err) => {
+      console.error('Failed to initialize Vite dev middleware:', err);
     });
-    app.use(vite.middlewares);
+
+    app.use(async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const vite = await vitePromise;
+        vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
@@ -49,9 +100,10 @@ async function createApp() {
     });
   }
 
-  const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Server SPK AI berjalan pada http://localhost:${port}`);
+  const port = resolvePort();
+  const host = resolveHost();
+  app.listen(port, host, () => {
+    console.log(`Server SPK AI berjalan pada http://${host}:${port}`);
   });
 }
 

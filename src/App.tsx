@@ -7,7 +7,7 @@ import { PrintSummarySheet } from './components/PrintSummarySheet';
 import { PriorityCard } from './components/PriorityCard';
 import { RecommendationResults } from './components/RecommendationResults';
 import {
-  DEFAULT_PRIORITY_ORDER,
+  DEFAULT_PRIMARY_PRIORITY,
   DEFAULT_SURVEY_ALTERNATIVES,
 } from './data/surveySeed';
 import { useParallaxScroll } from './hooks/useParallaxScroll';
@@ -25,10 +25,13 @@ export default function App() {
     DEFAULT_SURVEY_ALTERNATIVES,
   );
   const [isLoadingData, setIsLoadingData] = useState(true);
-  const [priorityOrder, setPriorityOrder] = useState<CriterionKey[]>(
-    DEFAULT_PRIORITY_ORDER,
+  const [primaryPriority, setPrimaryPriority] = useState<CriterionKey>(
+    DEFAULT_PRIMARY_PRIORITY,
   );
-  const [hasCalculated, setHasCalculated] = useState(false);
+  const [calculatedPriority, setCalculatedPriority] =
+    useState<CriterionKey | null>(null);
+
+  const hasCalculated = calculatedPriority !== null;
 
   const [activeView, setActiveView] = useState<ActiveView>('dashboard');
   const [detailAlternativeId, setDetailAlternativeId] = useState<string>(
@@ -58,9 +61,11 @@ export default function App() {
     };
   }, [repository]);
 
+  const activeCalculationPriority = calculatedPriority ?? primaryPriority;
+
   const rankings = useMemo(
-    () => sawService.calculateRankings(alternatives, priorityOrder),
-    [sawService, alternatives, priorityOrder],
+    () => sawService.calculateRankings(alternatives, activeCalculationPriority),
+    [sawService, alternatives, activeCalculationPriority],
   );
 
   const selectedDetail = useMemo(
@@ -75,23 +80,13 @@ export default function App() {
     [sawService, rankings, compareLeftId, compareRightId],
   );
 
-  const handleSwapPriority = (
-    slotIndex: number,
-    newCriterion: CriterionKey,
-  ) => {
-    setPriorityOrder((prev) =>
-      sawService.swapPriorityAt(prev, slotIndex, newCriterion),
-    );
-  };
-
-  const handleMovePriority = (slotIndex: number, direction: 'up' | 'down') => {
-    setPriorityOrder((prev) =>
-      sawService.movePriority(prev, slotIndex, direction),
-    );
+  const handleSelectPriority = (criterion: CriterionKey) => {
+    setPrimaryPriority(criterion);
+    setCalculatedPriority(null);
   };
 
   const handleCalculate = () => {
-    setHasCalculated(true);
+    setCalculatedPriority(primaryPriority);
     window.requestAnimationFrame(() => {
       const target = document.getElementById('hasil-rekomendasi');
       if (target) {
@@ -101,7 +96,8 @@ export default function App() {
   };
 
   const handleReset = () => {
-    setPriorityOrder(DEFAULT_PRIORITY_ORDER);
+    setPrimaryPriority(DEFAULT_PRIMARY_PRIORITY);
+    setCalculatedPriority(null);
   };
 
   const handleJumpToPriority = () => {
@@ -113,7 +109,9 @@ export default function App() {
 
   const handleViewDetail = (alternativeId: string) => {
     setDetailAlternativeId(alternativeId);
-    setHasCalculated(true);
+    if (!calculatedPriority) {
+      setCalculatedPriority(primaryPriority);
+    }
     setActiveView('detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -141,9 +139,9 @@ export default function App() {
   };
 
   const handleNavigate = (view: ActiveView) => {
-    if (view === 'compare' && !compareLeftId && rankings.length >= 2) {
-      setCompareLeftId(rankings[0].alternative.id);
-      setCompareRightId(rankings[1].alternative.id);
+    if (view === 'compare' && rankings.length >= 2) {
+      if (!compareLeftId) setCompareLeftId(rankings[0].alternative.id);
+      if (!compareRightId) setCompareRightId(rankings[1].alternative.id);
     }
     if (view === 'detail' && !detailAlternativeId && rankings[0]) {
       setDetailAlternativeId(rankings[0].alternative.id);
@@ -153,7 +151,9 @@ export default function App() {
   };
 
   const handlePrintPdf = () => {
-    setHasCalculated(true);
+    if (!calculatedPriority) {
+      setCalculatedPriority(primaryPriority);
+    }
     window.requestAnimationFrame(() => {
       window.print();
     });
@@ -174,14 +174,12 @@ export default function App() {
               bgLayerStyle={getLayerStyle(0.15, 75)}
               circuitLayerStyle={getLayerStyle(0.28, 85)}
               maskLayerStyle={getLayerStyle(0.42, 120)}
-              totalAlternatives={alternatives.length}
               onJumpToPriority={handleJumpToPriority}
             />
 
             <PriorityCard
-              priorityOrder={priorityOrder}
-              onSwapPriority={handleSwapPriority}
-              onMovePriority={handleMovePriority}
+              primaryPriority={primaryPriority}
+              onSelectPriority={handleSelectPriority}
               onCalculate={handleCalculate}
               onReset={handleReset}
               isLoadingData={isLoadingData}
@@ -232,7 +230,12 @@ export default function App() {
         </div>
       </footer>
 
-      <PrintSummarySheet priorityOrder={priorityOrder} rankings={rankings} />
+      {hasCalculated && (
+        <PrintSummarySheet
+          primaryPriority={activeCalculationPriority}
+          rankings={rankings}
+        />
+      )}
     </div>
   );
 }

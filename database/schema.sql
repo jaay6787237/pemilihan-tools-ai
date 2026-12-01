@@ -14,15 +14,14 @@ CREATE TABLE IF NOT EXISTS alternatives (
   keakuratan_informasi NUMERIC(6, 4) NOT NULL,
   pemahaman_prompt NUMERIC(6, 4) NOT NULL,
   pembatasan_limit_token NUMERIC(6, 4) NOT NULL,
-  is_locked BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  rank_order INTEGER NOT NULL DEFAULT 1
 );
 
--- Seed 5 Alternatif Bawaan Hasil Survei Empiris 99 Mahasiswa (Terkunci Permanen)
+-- Seed 5 Alternatif Bawaan Hasil Survei Empiris 99 Mahasiswa
 INSERT INTO alternatives (
   slug, name, developer, description, official_url,
   keandalan, kelengkapan_fitur, kemudahan_penggunaan,
-  keakuratan_informasi, pemahaman_prompt, pembatasan_limit_token, is_locked
+  keakuratan_informasi, pemahaman_prompt, pembatasan_limit_token, rank_order
 ) VALUES
 (
   'chatgpt',
@@ -30,7 +29,7 @@ INSERT INTO alternatives (
   'OpenAI',
   'Membantu menjawab pertanyaan, menjelaskan materi, merangkum, dan menyusun tulisan',
   'https://chatgpt.com',
-  2.8214, 3.5000, 2.5357, 2.5000, 3.1786, 2.3929, TRUE
+  2.8214, 3.5000, 2.5357, 2.5000, 3.1786, 2.3929, 1
 ),
 (
   'google-gemini',
@@ -38,7 +37,7 @@ INSERT INTO alternatives (
   'Google',
   'Membantu mencari penjelasan, mengembangkan ide, dan membuat rangkuman',
   'https://gemini.google.com',
-  2.4400, 3.0800, 2.7200, 2.9600, 2.4800, 2.5600, TRUE
+  2.4400, 3.0800, 2.7200, 2.9600, 2.4800, 2.5600, 2
 ),
 (
   'microsoft-copilot',
@@ -46,7 +45,7 @@ INSERT INTO alternatives (
   'Microsoft',
   'Membantu menjawab pertanyaan, menulis, dan mencari informasi melalui web',
   'https://copilot.microsoft.com',
-  3.1000, 2.5000, 2.5000, 2.5000, 2.6000, 2.2000, TRUE
+  3.1000, 2.5000, 2.5000, 2.5000, 2.6000, 2.2000, 3
 ),
 (
   'notebooklm',
@@ -54,7 +53,7 @@ INSERT INTO alternatives (
   'Google',
   'Membantu memahami dan merangkum dokumen atau sumber yang diberikan pengguna',
   'https://notebooklm.google.com',
-  2.8667, 3.6667, 2.4667, 2.5333, 2.8000, 3.0000, TRUE
+  2.8667, 3.6667, 2.4667, 2.5333, 2.8000, 3.0000, 4
 ),
 (
   'claude',
@@ -62,6 +61,6 @@ INSERT INTO alternatives (
   'Anthropic',
   'Membantu memahami teks, menyusun ide, dan mengolah informasi',
   'https://claude.ai',
-  3.2857, 3.1429, 3.1429, 2.3810, 2.6190, 2.7143, TRUE
+  3.2857, 3.1429, 3.1429, 2.3810, 2.6190, 2.7143, 5
 )
 ON CONFLICT (slug) DO NOTHING;

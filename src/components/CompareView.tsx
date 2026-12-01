@@ -68,7 +68,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
         </div>
         <p className="text-sm text-slate-600 mb-6">
           Pilih dua tools AI untuk membandingkan kekuatan tiap kriteria secara langsung sesuai
-          urutan prioritas Anda.
+          prioritas utama Anda.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -172,12 +172,21 @@ export const CompareView: React.FC<CompareViewProps> = ({
               {comparison.criteriaComparisons.map((row) => (
                 <div
                   key={row.key}
-                  className="rounded-xl border-2 border-[#0F172A] bg-white p-4 space-y-3"
+                  className={`rounded-xl border-2 border-[#0F172A] p-4 space-y-3 ${
+                    row.isPrimary ? 'bg-[#FFF1E8]' : 'bg-white'
+                  }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display font-bold text-sm sm:text-base text-[#0F172A]">
-                      Prioritas {row.priorityRank} · {row.label}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {row.isPrimary && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-[#0F172A] bg-[#F59E0B] text-[#0F172A] text-[11px] font-extrabold">
+                          Prioritas Utama
+                        </span>
+                      )}
+                      <span className="font-display font-bold text-sm sm:text-base text-[#0F172A]">
+                        {row.label}
+                      </span>
+                    </div>
                     {row.winnerSide === 'tie' && (
                       <span className="text-xs font-bold text-slate-600">
                         Performa Seimbang

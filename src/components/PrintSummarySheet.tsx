@@ -3,17 +3,18 @@ import { CRITERIA_METADATA } from '../data/surveySeed';
 import type { CriterionKey, RankedAlternative } from '../types/spk';
 
 interface PrintSummarySheetProps {
-  priorityOrder: CriterionKey[];
+  primaryPriority: CriterionKey;
   rankings: RankedAlternative[];
 }
 
 export const PrintSummarySheet: React.FC<PrintSummarySheetProps> = ({
-  priorityOrder,
+  primaryPriority,
   rankings,
 }) => {
   if (rankings.length === 0) return null;
 
   const winner = rankings[0];
+  const primaryMeta = CRITERIA_METADATA[primaryPriority];
   const formattedDate = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'full',
   }).format(new Date());
@@ -35,21 +36,15 @@ export const PrintSummarySheet: React.FC<PrintSummarySheetProps> = ({
         </div>
       </div>
 
-      {/* Susunan Prioritas Pilihan Pengguna */}
-      <div>
-        <h2 className="font-display text-base font-extrabold mb-2">
-          Urutan Prioritas Kriteria Pilihan Anda
-        </h2>
-        <ol className="grid grid-cols-2 gap-2 text-sm">
-          {priorityOrder.map((key, idx) => (
-            <li
-              key={key}
-              className="border border-[#0F172A] rounded-lg px-3 py-2 bg-slate-50"
-            >
-              <strong>Prioritas {idx + 1}:</strong> {CRITERIA_METADATA[key].label}
-            </li>
-          ))}
-        </ol>
+      {/* Prioritas Utama Pilihan Pengguna */}
+      <div className="border border-[#0F172A] rounded-lg px-4 py-3 bg-slate-50">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[#0B66C3]">
+          Prioritas Utama Pilihan Anda
+        </p>
+        <p className="font-display text-base font-extrabold mt-0.5">
+          {primaryMeta.label}
+        </p>
+        <p className="text-xs text-slate-700 mt-0.5">{primaryMeta.description}</p>
       </div>
 
       {/* Penjelasan Pemenang Utama */}

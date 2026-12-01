@@ -5,55 +5,67 @@ import type {
 } from '../types/spk';
 
 /**
- * Enam kriteria penilaian hasil survei 99 mahasiswa.
- * Urutan default merepresentasikan peringkat prioritas empiris survei.
+ * Enam kriteria penilaian hasil survei 99 mahasiswa beserta basis bobot empirisnya.
+ * Total surveyWeight = 1.0000 (hanya digunakan secara internal oleh SawCalculatorService).
  */
 export const CRITERIA_METADATA: Record<CriterionKey, CriterionMeta> = {
   pembatasanLimitToken: {
     key: 'pembatasanLimitToken',
     label: 'Pembatasan Akses Limit & Token',
     shortLabel: 'Kelonggaran Kuota Gratis',
-    description: 'Seberapa leluasa kuota pesan, unggah file, dan pemakaian gratis harian tanpa cepat terkena batas.',
+    description:
+      'Seberapa leluasa kuota pesan, unggah file, dan pemakaian gratis harian tanpa cepat terkena batas.',
     nature: 'cost',
+    surveyWeight: 0.1950,
   },
   kelengkapanFitur: {
     key: 'kelengkapanFitur',
     label: 'Kelengkapan Fitur',
     shortLabel: 'Kelengkapan Fitur',
-    description: 'Ketersediaan fitur pendukung kuliah seperti unggah dokumen, pencarian sumber, pembuatan ringkasan, dan format tugas.',
+    description:
+      'Ketersediaan fitur pendukung kuliah seperti unggah dokumen, pencarian sumber, pembuatan ringkasan, dan format tugas.',
     nature: 'benefit',
+    surveyWeight: 0.1843,
   },
   keandalan: {
     key: 'keandalan',
     label: 'Keandalan',
     shortLabel: 'Keandalan Sistem',
-    description: 'Konsistensi performa respons AI saat digunakan untuk menyelesaikan tugas kuliah dari awal hingga akhir.',
+    description:
+      'Konsistensi performa respons AI saat digunakan untuk menyelesaikan tugas kuliah dari awal hingga akhir.',
     nature: 'benefit',
+    surveyWeight: 0.1625,
   },
   pemahamanPrompt: {
     key: 'pemahamanPrompt',
     label: 'Pemahaman Prompt',
     shortLabel: 'Pemahaman Instruksi',
-    description: 'Kemampuan menangkap maksud perintah yang kompleks, instruksi bertingkat, maupun konteks bahasa akademik.',
+    description:
+      'Kemampuan menangkap maksud perintah yang bertingkat, format tabel atau poin, serta gaya bahasa akademik.',
     nature: 'benefit',
+    surveyWeight: 0.1573,
   },
   kemudahanPenggunaan: {
     key: 'kemudahanPenggunaan',
     label: 'Kemudahan Penggunaan',
     shortLabel: 'Kemudahan Pemakaian',
-    description: 'Kenyamanan antarmuka dan kepraktisan alur kerja bagi mahasiswa baru maupun tingkat akhir.',
+    description:
+      'Kemudahan akses halaman, kejelasan tata letak menu, dan kerapian hasil saat disalin ke dokumen tugas.',
     nature: 'benefit',
+    surveyWeight: 0.1532,
   },
   keakuratanInformasi: {
     key: 'keakuratanInformasi',
     label: 'Keakuratan Informasi',
     shortLabel: 'Ketepatan Jawaban',
-    description: 'Ketelitian fakta, kesesuaian konsep materi kuliah, serta minimnya kesalahan penafsiran jawaban.',
+    description:
+      'Ketepatan fakta dan kesesuaian penjelasan AI dengan materi kuliah, buku ajar, maupun jurnal ilmiah.',
     nature: 'benefit',
+    surveyWeight: 0.1477,
   },
 };
 
-export const DEFAULT_PRIORITY_ORDER: CriterionKey[] = [
+export const CRITERION_OPTIONS_ORDER: CriterionKey[] = [
   'pembatasanLimitToken',
   'kelengkapanFitur',
   'keandalan',
@@ -62,21 +74,16 @@ export const DEFAULT_PRIORITY_ORDER: CriterionKey[] = [
   'keakuratanInformasi',
 ];
 
-/**
- * Bobot matematis terkunci untuk Slot Prioritas 1 s.d. 6 (total = 1.0000).
- * Hanya digunakan secara internal oleh SawCalculatorService.
- */
-export const LOCKED_SLOT_WEIGHTS: readonly number[] = [
-  0.1950,
-  0.1843,
-  0.1625,
-  0.1573,
-  0.1532,
-  0.1477,
-] as const;
+export const DEFAULT_PRIMARY_PRIORITY: CriterionKey = 'pembatasanLimitToken';
 
 /**
- * Lima alternatif bawaan hasil kuesioner 99 responden mahasiswa (isLocked = true).
+ * Bobot dominan untuk 1 Prioritas Utama (40%) dan sisa bobot proporsional (60%).
+ */
+export const PRIMARY_PRIORITY_WEIGHT = 0.4000;
+export const SECONDARY_WEIGHT_POOL = 0.6000;
+
+/**
+ * Lima alternatif bawaan hasil kuesioner 99 responden mahasiswa.
  */
 export const DEFAULT_SURVEY_ALTERNATIVES: AlternativeRecord[] = [
   {
@@ -95,7 +102,7 @@ export const DEFAULT_SURVEY_ALTERNATIVES: AlternativeRecord[] = [
       pemahamanPrompt: 3.1786,
       pembatasanLimitToken: 2.3929,
     },
-    isLocked: true,
+    rankOrder: 1,
   },
   {
     id: 'seed-google-gemini',
@@ -113,7 +120,7 @@ export const DEFAULT_SURVEY_ALTERNATIVES: AlternativeRecord[] = [
       pemahamanPrompt: 2.4800,
       pembatasanLimitToken: 2.5600,
     },
-    isLocked: true,
+    rankOrder: 2,
   },
   {
     id: 'seed-microsoft-copilot',
@@ -131,7 +138,7 @@ export const DEFAULT_SURVEY_ALTERNATIVES: AlternativeRecord[] = [
       pemahamanPrompt: 2.6000,
       pembatasanLimitToken: 2.2000,
     },
-    isLocked: true,
+    rankOrder: 3,
   },
   {
     id: 'seed-notebooklm',
@@ -149,7 +156,7 @@ export const DEFAULT_SURVEY_ALTERNATIVES: AlternativeRecord[] = [
       pemahamanPrompt: 2.8000,
       pembatasanLimitToken: 3.0000,
     },
-    isLocked: true,
+    rankOrder: 4,
   },
   {
     id: 'seed-claude',
@@ -167,7 +174,7 @@ export const DEFAULT_SURVEY_ALTERNATIVES: AlternativeRecord[] = [
       pemahamanPrompt: 2.6190,
       pembatasanLimitToken: 2.7143,
     },
-    isLocked: true,
+    rankOrder: 5,
   },
 ];
 

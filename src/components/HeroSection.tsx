@@ -6,7 +6,6 @@ interface HeroSectionProps {
   bgLayerStyle: React.CSSProperties;
   circuitLayerStyle: React.CSSProperties;
   maskLayerStyle: React.CSSProperties;
-  totalAlternatives: number;
   onJumpToPriority: () => void;
 }
 
@@ -14,7 +13,6 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   bgLayerStyle,
   circuitLayerStyle,
   maskLayerStyle,
-  totalAlternatives,
   onJumpToPriority,
 }) => {
   return (
@@ -108,9 +106,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </h1>
 
             <p className="text-sm sm:text-base text-blue-50/95 leading-relaxed max-w-xl">
-              Susun enam aspek penilaian sesuai kebutuhan tugas kuliah Anda—mulai dari kelonggaran
-              kuota gratis hingga keakuratan informasi—dan lihat rekomendasi terbaik secara objektif
-              dalam satu klik.
+              Pilih satu prioritas utama yang paling sesuai dengan kebutuhan tugas kuliah Anda—mulai
+              dari kelonggaran kuota gratis hingga keakuratan informasi—dan lihat rekomendasi
+              terbaik secara objektif dalam satu klik.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -119,7 +117,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 onClick={onJumpToPriority}
                 className="editorial-button inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#F25C2A] hover:bg-[#D94A1C] text-white font-bold text-sm sm:text-base cursor-pointer"
               >
-                <span>Susun Prioritas Sekarang</span>
+                <span>Pilih Prioritas Sekarang</span>
                 <ArrowDown className="w-4 h-4" aria-hidden="true" />
               </button>
               <span className="text-xs sm:text-sm text-blue-100 font-medium">
