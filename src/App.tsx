@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AdminLoginModal } from './components/AdminLoginModal';
-import { AdminPanel } from './components/AdminPanel';
 import { CompareView } from './components/CompareView';
 import { DetailView } from './components/DetailView';
 import { HeroSection } from './components/HeroSection';
@@ -15,11 +13,7 @@ import {
 import { useParallaxScroll } from './hooks/useParallaxScroll';
 import { AlternativeRepository } from './repositories/AlternativeRepository';
 import { SawCalculatorService } from './services/SawCalculatorService';
-import type {
-  AlternativeRecord,
-  CreateAlternativeInput,
-  CriterionKey,
-} from './types/spk';
+import type { AlternativeRecord, CriterionKey } from './types/spk';
 
 export default function App() {
   const sawService = useMemo(() => new SawCalculatorService(), []);
@@ -46,11 +40,6 @@ export default function App() {
   const [compareRightId, setCompareRightId] = useState<string>(
     DEFAULT_SURVEY_ALTERNATIVES[1].id,
   );
-
-  // Sesi Admin hanya disimpan di memori React (bukan localStorage/sessionStorage)
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
-  const [adminUsername, setAdminUsername] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -170,44 +159,12 @@ export default function App() {
     });
   };
 
-  const handleAddAlternative = async (input: CreateAlternativeInput) => {
-    if (!adminToken) {
-      throw new Error('Sesi Admin telah berakhir. Silakan login kembali.');
-    }
-    const created = await repository.create(input, adminToken);
-    setAlternatives((prev) => [...prev, created]);
-  };
-
-  const handleDeleteAlternative = async (id: string) => {
-    if (!adminToken) {
-      throw new Error('Sesi Admin telah berakhir. Silakan login kembali.');
-    }
-    await repository.remove(id, adminToken);
-    setAlternatives((prev) => prev.filter((item) => item.id !== id));
-    if (detailAlternativeId === id && rankings[0]) {
-      setDetailAlternativeId(rankings[0].alternative.id);
-    }
-    if (compareLeftId === id && rankings[0]) {
-      setCompareLeftId(rankings[0].alternative.id);
-    }
-    if (compareRightId === id && rankings[1]) {
-      setCompareRightId(rankings[1].alternative.id);
-    }
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFBF7] text-[#0F172A]">
       <Navbar
         activeView={activeView}
         hasCalculated={hasCalculated}
-        isAdmin={Boolean(adminToken)}
-        adminUsername={adminUsername}
         onNavigate={handleNavigate}
-        onOpenAdminLogin={() => setIsLoginModalOpen(true)}
-        onLogoutAdmin={() => {
-          setAdminToken(null);
-          setAdminUsername(null);
-        }}
       />
 
       <main className="flex-1 pb-16">
@@ -237,14 +194,6 @@ export default function App() {
                 onCompareTopTwo={handleCompareTopTwo}
                 onCompareWithBest={handleCompareWithBest}
                 onPrintPdf={handlePrintPdf}
-              />
-            )}
-
-            {adminToken && (
-              <AdminPanel
-                alternatives={alternatives}
-                onAddAlternative={handleAddAlternative}
-                onDeleteAlternative={handleDeleteAlternative}
               />
             )}
           </div>
@@ -284,17 +233,6 @@ export default function App() {
       </footer>
 
       <PrintSummarySheet priorityOrder={priorityOrder} rankings={rankings} />
-
-      <AdminLoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-        onSuccess={(token, username) => {
-          setAdminToken(token);
-          setAdminUsername(username);
-          setIsLoginModalOpen(false);
-          setActiveView('dashboard');
-        }}
-      />
     </div>
   );
 }

@@ -2,7 +2,6 @@ import type {
   AlternativeRecord,
   CriterionKey,
   CriterionMeta,
-  QualitativeRating,
 } from '../types/spk';
 
 /**
@@ -75,43 +74,6 @@ export const LOCKED_SLOT_WEIGHTS: readonly number[] = [
   0.1532,
   0.1477,
 ] as const;
-
-export const QUALITATIVE_RATING_OPTIONS: readonly QualitativeRating[] = [
-  'Sangat Baik',
-  'Baik',
-  'Cukup',
-  'Kurang',
-  'Sangat Kurang',
-] as const;
-
-/**
- * Konversi penilaian kualitatif Admin ke skala numerik 1.00 - 5.00.
- * Untuk kriteria bertipe cost (pembatasanLimitToken), penilaian "Sangat Baik"
- * berarti kuota paling longgar sehingga bernilai cost terendah (1.00).
- */
-export function convertQualitativeToScore(
-  rating: QualitativeRating,
-  criterionKey: CriterionKey,
-): number {
-  const benefitScale: Record<QualitativeRating, number> = {
-    'Sangat Baik': 5.0,
-    Baik: 4.0,
-    Cukup: 3.0,
-    Kurang: 2.0,
-    'Sangat Kurang': 1.0,
-  };
-
-  const costScale: Record<QualitativeRating, number> = {
-    'Sangat Baik': 1.0,
-    Baik: 2.0,
-    Cukup: 3.0,
-    Kurang: 4.0,
-    'Sangat Kurang': 5.0,
-  };
-
-  const meta = CRITERIA_METADATA[criterionKey];
-  return meta.nature === 'cost' ? costScale[rating] : benefitScale[rating];
-}
 
 /**
  * Lima alternatif bawaan hasil kuesioner 99 responden mahasiswa (isLocked = true).

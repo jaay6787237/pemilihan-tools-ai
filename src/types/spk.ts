@@ -8,13 +8,6 @@ export type CriterionKey =
 
 export type CriterionNature = 'benefit' | 'cost';
 
-export type QualitativeRating =
-  | 'Sangat Baik'
-  | 'Baik'
-  | 'Cukup'
-  | 'Kurang'
-  | 'Sangat Kurang';
-
 export type QualitativeBadge =
   | 'Sangat Unggul'
   | 'Unggul'
@@ -52,14 +45,6 @@ export interface AlternativeRecord {
   scores: CriteriaScores;
   isLocked: boolean;
   createdAt?: string;
-}
-
-export interface CreateAlternativeInput {
-  name: string;
-  developer: string;
-  description: string;
-  officialUrl: string;
-  ratings: Record<CriterionKey, QualitativeRating>;
 }
 
 export interface CriterionEvaluation {

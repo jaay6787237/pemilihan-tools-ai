@@ -1,6 +1,5 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { DEFAULT_SURVEY_ALTERNATIVES } from '../data/surveySeed';
-import { getFallbackAdminCredentials } from './auth';
 
 let cachedSql: NeonQueryFunction<false, false> | null = null;
 let schemaInitPromise: Promise<void> | null = null;
@@ -21,8 +20,8 @@ export function getSqlClient(): NeonQueryFunction<false, false> {
 }
 
 /**
- * Menginisialisasi tabel alternatives & admins secara otomatis apabila belum tersedia
- * di database Neon PostgreSQL, serta mengisi 5 data empiris survei + admin default.
+ * Menginisialisasi tabel alternatives secara otomatis apabila belum tersedia
+ * di database Neon PostgreSQL, serta mengisi 5 data empiris survei 99 mahasiswa.
  */
 export async function ensureSchemaInitialized(): Promise<void> {
   if (!isDatabaseConfigured()) return;
@@ -50,15 +49,6 @@ export async function ensureSchemaInitialized(): Promise<void> {
       )
     `;
 
-    await sql`
-      CREATE TABLE IF NOT EXISTS admins (
-        id SERIAL PRIMARY KEY,
-        username VARCHAR(80) UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )
-    `;
-
     for (const alt of DEFAULT_SURVEY_ALTERNATIVES) {
       await sql`
         INSERT INTO alternatives (
@@ -82,13 +72,6 @@ export async function ensureSchemaInitialized(): Promise<void> {
         ON CONFLICT (slug) DO NOTHING
       `;
     }
-
-    const demoAdmin = getFallbackAdminCredentials();
-    await sql`
-      INSERT INTO admins (username, password_hash)
-      VALUES (${demoAdmin.username}, ${demoAdmin.passwordHash})
-      ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash
-    `;
   })().catch((err) => {
     schemaInitPromise = null;
     throw err;

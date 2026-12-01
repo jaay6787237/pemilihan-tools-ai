@@ -18,13 +18,6 @@ CREATE TABLE IF NOT EXISTS alternatives (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS admins (
-  id SERIAL PRIMARY KEY,
-  username VARCHAR(80) UNIQUE NOT NULL,
-  password_hash TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 -- Seed 5 Alternatif Bawaan Hasil Survei Empiris 99 Mahasiswa (Terkunci Permanen)
 INSERT INTO alternatives (
   slug, name, developer, description, official_url,
@@ -72,12 +65,3 @@ INSERT INTO alternatives (
   3.2857, 3.1429, 3.1429, 2.3810, 2.6190, 2.7143, TRUE
 )
 ON CONFLICT (slug) DO NOTHING;
-
--- Seed akun admin default (username: admin, password demo: admin123 dalam format scrypt salt:hash)
--- Hash dihasilkan via crypto.scryptSync('admin123', 'spk_ai_survey_2026_salt', 64)
-INSERT INTO admins (username, password_hash)
-VALUES (
-  'admin',
-  'spk_ai_survey_2026_salt:1e1557e74ac30464ed8576497735018d9fe987a09c3142903d0f68cafdb190de5c10ae9d043890b1f853b6802896c42246b870160dfe9edff281438039395ad5'
-)
-ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash;

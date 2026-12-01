@@ -4,7 +4,6 @@ import {
   DEFAULT_PRIORITY_ORDER,
   DEFAULT_SURVEY_ALTERNATIVES,
   LOCKED_SLOT_WEIGHTS,
-  convertQualitativeToScore,
 } from '../data/surveySeed';
 import { SawCalculatorService } from './SawCalculatorService';
 import type { AlternativeRecord } from '../types/spk';
@@ -84,18 +83,6 @@ test('movePriority shifts items up and down without losing criteria', () => {
   assert.deepEqual(boundary, DEFAULT_PRIORITY_ORDER);
 });
 
-test('convertQualitativeToScore maps cost vs benefit scales within 1.00-5.00', () => {
-  assert.equal(convertQualitativeToScore('Sangat Baik', 'keandalan'), 5.0);
-  assert.equal(convertQualitativeToScore('Sangat Kurang', 'keandalan'), 1.0);
-  assert.equal(
-    convertQualitativeToScore('Sangat Baik', 'pembatasanLimitToken'),
-    1.0,
-  );
-  assert.equal(
-    convertQualitativeToScore('Sangat Kurang', 'pembatasanLimitToken'),
-    5.0,
-  );
-});
 
 test('comparePair generates side-by-side winners and guidance', () => {
   const service = new SawCalculatorService();
