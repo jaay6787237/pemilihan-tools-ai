@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUTSAL UIN RADEN INTAN — Sistem Penyewaan Lapangan Futsal</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        uin: {
+                            green: '#146B3A',
+                            greenDark: '#0D4A28',
+                            greenDeep: '#082E19',
+                            greenLight: '#EAF6EF',
+                            gold: '#F2D624',
+                            goldHover: '#E0C312',
+                            black: '#0B0F0D',
+                            slate: '#F6F8F7'
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 35px -5px rgba(11, 15, 13, 0.06)',
+                        'elevated': '0 22px 50px -12px rgba(11, 15, 13, 0.14)',
+                        'glow-green': '0 12px 28px -6px rgba(20, 107, 58, 0.38)',
+                        'glow-gold': '0 12px 28px -6px rgba(242, 214, 36, 0.42)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F6F8F7;
+            color: #0B0F0D;
+            letter-spacing: -0.01em;
+        }
+
+        /* E-Ticket Perforated Cutout Notches */
+        .ticket-cutout-top,
+        .ticket-cutout-bottom {
+            position: absolute;
+            left: -13px;
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            background-color: #F6F8F7;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+        }
+        .ticket-cutout-top { top: -12px; }
+        .ticket-cutout-bottom { bottom: -12px; }
+
+        #eticket-modal-body .ticket-cutout-top,
+        #eticket-modal-body .ticket-cutout-bottom {
+            background-color: #FFFFFF;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+
+        /* Print Styles for PDF Report Export */
+        @media print {
+            body * { visibility: hidden; }
+            #pdf-modal, #pdf-modal * { visibility: visible; }
+            #pdf-modal {
+                position: fixed;
+                inset: 0;
+                background: #FFFFFF;
+                padding: 0;
+            }
+            #print-report-area {
+                overflow: visible !important;
+                max-height: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-uin-gold selection:text-uin-black">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ========================================================= -->
+    <!-- STICKY TOP NAVBAR                                         -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                
+                <!-- Brand Crest Logo -->
+                <button onclick="switchView('beranda')" class="flex items-center gap-3.5 text-left group focus:outline-none">
+                    <div id="navbar-logo-container" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 transition-transform duration-300 group-hover:scale-105"></div>
+                    <div class="border-l border-slate-200 pl-3.5">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-base sm:text-lg tracking-tight text-uin-black leading-none">FUTSAL</span>
+                            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-uin-gold/90 text-uin-black rounded-md">Official</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs font-bold text-uin-green tracking-wider uppercase mt-1">UIN Raden Intan</p>
+                    </div>
+                </button>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-full border border-slate-200/70">
+                    <button onclick="switchView('beranda')" data-nav="beranda" class="nav-link px-5 py-2 rounded-full text-sm font-semibold transition-all bg-uin-green text-white shadow-sm">
+                        Beranda
+                    </button>
+                    <button onclick="switchView('booking')" data-nav="booking" class="nav-link px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-uin-black transition-all flex items-center gap-1.5">
+                        <span>Cek Jadwal &amp; Booking</span>
+                    </button>
+                    <button onclick="switchView('riwayat')" data-nav="riwayat" class="nav-link px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-uin-black transition-all flex items-center gap-2">
+                        <span>Riwayat &amp; E-Ticket</span>
+                        <span id="nav-badge-count" class="px-2 py-0.5 text-[11px] font-extrabold bg-uin-gold text-uin-black rounded-full leading-none">2</span>
+                    </button>
+                </nav>
+
+                <!-- Right Actions: Role Switcher + Auth -->
+                <div class="hidden md:flex items-center gap-2.5">
+                    <button onclick="switchView('admin')" data-nav="admin" id="admin-pill-btn" class="nav-link px-4 py-2.5 rounded-full text-xs font-bold bg-uin-black text-uin-gold hover:bg-neutral-800 transition-all flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                        <span>Panel Admin</span>
+                    </button>
+
+                    <button onclick="openAuthModal()" id="auth-btn" class="pl-2 pr-4 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-white hover:border-uin-green text-uin-black transition-all flex items-center gap-2.5 shadow-sm">
+                        <span id="navbar-user-initials" class="w-7 h-7 rounded-full bg-uin-green text-white text-[11px] font-extrabold flex items-center justify-center">SM</span>
+                        <span id="auth-btn-label">Sohib Maulana</span>
+                    </button>
+                </div>
+
+                <!-- Mobile Hamburger Button -->
+                <div class="flex items-center gap-2 md:hidden">
+                    <button onclick="switchView('booking')" class="px-3 py-1.5 rounded-full text-xs font-bold bg-uin-gold text-uin-black">
+                        Booking
+                    </button>
+                    <button onclick="toggleMobileMenu()" class="p-2.5 rounded-xl text-uin-black hover:bg-slate-100 border border-slate-200">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Drawer -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 space-y-2 shadow-xl">
+            <button onclick="switchView('beranda'); toggleMobileMenu()" data-nav="beranda" class="mobile-nav-link w-full text-left px-4 py-3 rounded-xl text-sm font-semibold bg-uin-green text-white flex items-center gap-3">
+                <i data-lucide="home" class="w-4 h-4"></i> Beranda
+            </button>
+            <button onclick="switchView('booking'); toggleMobileMenu()" data-nav="booking" class="mobile-nav-link w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center gap-3">
+                <i data-lucide="calendar-check" class="w-4 h-4"></i> Cek Jadwal &amp; Booking
+            </button>
+            <button onclick="switchView('riwayat'); toggleMobileMenu()" data-nav="riwayat" class="mobile-nav-link w-full text-left px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 flex items-center justify-between">
+                <span class="flex items-center gap-3"><i data-lucide="ticket" class="w-4 h-4"></i> Riwayat &amp; E-Ticket</span>
+                <span id="mobile-badge-count" class="px-2 py-0.5 text-xs font-bold bg-uin-gold text-uin-black rounded-full">2</span>
+            </button>
+            <div class="pt-2 border-t border-slate-100 flex gap-2">
+                <button onclick="switchView('admin'); toggleMobileMenu()" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold bg-uin-black text-uin-gold flex items-center justify-center gap-1.5">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i> Panel Admin
+                </button>
+                <button onclick="openAuthModal(); toggleMobileMenu()" class="flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold border border-uin-green text-uin-green flex items-center justify-center gap-1.5">
+                    <i data-lucide="user" class="w-4 h-4"></i> Akun Penyewa
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN CONTENT CONTAINER                                    -->
+    <!-- ========================================================= -->
+    <main class="flex-grow">
+
+        <!-- ===================================================== -->
+        <!-- VIEW 1: LANDING PAGE ("BERANDA")                      -->
+        <!-- ===================================================== -->
+        <section id="view-beranda" class="view-section">
+            
+            <!-- HERO SECTION -->
+            <div class="relative bg-uin-black overflow-hidden">
+                <!-- Architectural Stadium Floodlight & Pitch Backdrop -->
+                <div class="absolute inset-0 pointer-events-none">
+                    <!-- Top-Left & Top-Right Emerald Floodlights -->
+                    <div class="absolute -top-32 -left-24 w-[540px] h-[540px] rounded-full bg-uin-green/35 blur-[120px]"></div>
+                    <div class="absolute top-10 right-0 w-[440px] h-[440px] rounded-full bg-emerald-500/15 blur-[110px]"></div>
+                    <div class="absolute inset-0 bg-gradient-to-b from-uin-greenDeep/75 via-uin-black/90 to-uin-black"></div>
+
+                    <!-- Subtle Architectural Pitch Lines -->
+                    <svg class="w-full h-full object-cover opacity-20" viewBox="0 0 1200 620" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="72" y="48" width="1056" height="524" rx="20" stroke="#F2D624" stroke-width="1.5" stroke-opacity="0.35"/>
+                        <line x1="600" y1="48" x2="600" y2="572" stroke="#F2D624" stroke-width="1.5" stroke-opacity="0.3"/>
+                        <circle cx="600" cy="310" r="96" stroke="#F2D624" stroke-width="1.5" stroke-opacity="0.3"/>
+                        <circle cx="600" cy="310" r="5" fill="#F2D624" fill-opacity="0.5"/>
+                        <path d="M72 185 H220 V435 H72" stroke="#F2D624" stroke-width="1.5" stroke-opacity="0.25"/>
+                        <path d="M1128 185 H980 V435 H1128" stroke="#F2D624" stroke-width="1.5" stroke-opacity="0.25"/>
+                    </svg>
+                </div>
+
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 sm:pt-16 sm:pb-28">
+                    <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                        
+                        <!-- Left Hero Copy -->
+                        <div class="lg:col-span-7 space-y-6">
+                            <!-- Institutional Eyebrow Pill -->
+                            <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15 text-slate-200 text-xs font-semibold tracking-wide">
+                                <span class="w-2 h-2 rounded-full bg-uin-gold"></span>
+                                <span>Sistem Reservasi Resmi Kampus • UIN Raden Intan Lampung</span>
+                            </div>
+
+                            <!-- Balanced Editorial Headline -->
+                            <h1 class="font-display text-3xl sm:text-4xl lg:text-[44px] xl:text-[48px] font-extrabold text-white leading-[1.15] tracking-[-0.025em]">
+                                Booking Lapangan Futsal
+                                <span class="block text-uin-gold mt-1">UIN Raden Intan</span>
+                                <span class="block text-white/95 font-bold text-2xl sm:text-3xl lg:text-[34px] mt-1.5">Lebih Cepat, Praktis &amp; Terjadwal</span>
+                            </h1>
+
+                            <p class="text-slate-300/90 text-sm sm:text-base max-w-xl leading-relaxed font-normal">
+                                Cek ketersediaan jadwal lapangan Vinyl Pro &amp; Sintetis Arena secara akurat, tambahkan sewa perlengkapan pertandingan dalam satu transaksi, dan dapatkan E-Ticket QR resmi tanpa antre.
+                            </p>
+
+                            <!-- Primary & Secondary Hero Action Buttons -->
+                            <div class="flex flex-wrap items-center gap-3.5 pt-1">
+                                <button onclick="switchView('booking')" class="px-6 py-3.5 rounded-xl bg-uin-gold hover:bg-uin-goldHover text-uin-black font-extrabold text-sm shadow-glow-gold transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2">
+                                    <span>Booking Lapangan Sekarang</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4 stroke-[2.5]"></i>
+                                </button>
+                                <a href="#katalog-lapangan" class="px-5 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white font-semibold text-sm transition-all inline-flex items-center gap-2">
+                                    <i data-lucide="layers" class="w-4 h-4 text-uin-gold"></i>
+                                    <span>Lihat Spesifikasi Lapangan</span>
+                                </a>
+                            </div>
+
+                            <!-- Trust Indicators -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 max-w-xl">
+                                <div class="flex items-center gap-3 bg-white/[0.05] border border-white/10 px-4 py-3 rounded-2xl">
+                                    <div class="w-9 h-9 rounded-xl bg-uin-green/90 border border-emerald-400/20 flex items-center justify-center text-uin-gold shrink-0">
+                                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[11px] text-slate-400 font-medium">Sistem Anti-Bentrok</p>
+                                        <p class="text-xs sm:text-sm font-bold text-white">Validasi Slot Otomatis</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 bg-white/[0.05] border border-white/10 px-4 py-3 rounded-2xl">
+                                    <div class="w-9 h-9 rounded-xl bg-uin-gold flex items-center justify-center text-uin-black shrink-0">
+                                        <i data-lucide="trophy" class="w-4 h-4"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-[11px] text-slate-400 font-medium">Standar Kompetisi</p>
+                                        <p class="text-xs sm:text-sm font-bold text-white">Vinyl Pro &amp; Sintetis</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Hero Emblem & Live Status Card -->
+                        <div class="lg:col-span-5 flex justify-center lg:justify-end">
+                            <div class="w-full max-w-md bg-gradient-to-b from-white/[0.11] to-white/[0.05] backdrop-blur-xl border border-white/15 rounded-3xl p-6 sm:p-7 text-white shadow-2xl relative overflow-hidden">
+                                <!-- Top Gold Accent Hairline -->
+                                <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-uin-green via-uin-gold to-uin-green"></div>
+
+                                <div class="flex items-center justify-between gap-2 mb-5">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-uin-gold">Status Arena Hari Ini</span>
+                                    <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 inline-flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                        Buka • 08:00 - 23:00
+                                    </span>
+                                </div>
+
+                                <div class="flex items-center gap-4 pb-5 border-b border-white/10">
+                                    <div id="hero-logo-container" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0"></div>
+                                    <div>
+                                        <h3 class="font-extrabold text-lg sm:text-xl tracking-tight text-white">Sport Center Futsal</h3>
+                                        <p class="text-xs text-slate-300 leading-relaxed mt-1">Kampus UIN Raden Intan, Sukarame, Bandar Lampung</p>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4 pt-5 text-xs">
+                                    <div>
+                                        <div class="flex justify-between items-center mb-1.5">
+                                            <span class="font-semibold text-slate-200">Lapangan A (Vinyl Pro)</span>
+                                            <span id="hero-avail-vinyl" class="font-bold text-uin-gold">12 Slot Tersedia</span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                            <div id="hero-bar-vinyl" class="h-full bg-uin-gold rounded-full transition-all duration-500" style="width: 85%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex justify-between items-center mb-1.5">
+                                            <span class="font-semibold text-slate-200">Lapangan B (Sintetis Arena)</span>
+                                            <span id="hero-avail-sintetis" class="font-bold text-uin-gold">12 Slot Tersedia</span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                            <div id="hero-bar-sintetis" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 85%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button onclick="switchView('booking')" class="mt-6 w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white flex items-center justify-center gap-1.5 transition-colors">
+                                    <span>Lihat Matriks Jadwal Lengkap</span>
+                                    <i data-lucide="chevron-right" class="w-4 h-4 text-uin-gold"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- FLOATING QUICK AVAILABILITY BAR -->
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20">
+                <div class="bg-white rounded-2xl sm:rounded-3xl shadow-elevated border border-slate-200/90 p-5 sm:p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                        
+                        <!-- Date Picker -->
+                        <div class="md:col-span-4">
+                            <label for="quick-date" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-uin-green"></i>
+                                Tanggal Main
+                            </label>
+                            <input type="date" id="quick-date" value="2026-11-27" min="2026-11-27"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-uin-black focus:outline-none focus:ring-2 focus:ring-uin-green focus:bg-white transition-all">
+                        </div>
+
+                        <!-- Court Type Dropdown -->
+                        <div class="md:col-span-5">
+                            <label for="quick-court-type" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                                <i data-lucide="layers" class="w-3.5 h-3.5 text-uin-green"></i>
+                                Jenis Lapangan
+                            </label>
+                            <select id="quick-court-type"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-uin-black focus:outline-none focus:ring-2 focus:ring-uin-green focus:bg-white transition-all">
+                                <option value="all">Semua Jenis (Vinyl &amp; Sintetis)</option>
+                                <option value="vinyl">Lapangan A - Vinyl Pro (Diskon 10%)</option>
+                                <option value="sintetis">Lapangan B - Sintetis Arena (Monofilament)</option>
+                            </select>
+                        </div>
+
+                        <!-- Gold CTA Button -->
+                        <div class="md:col-span-3">
+                            <button onclick="handleQuickAvailability()"
+                                class="w-full py-3.5 px-6 rounded-xl bg-uin-gold hover:bg-uin-goldHover text-uin-black font-extrabold text-sm shadow-glow-gold transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                <i data-lucide="search" class="w-4 h-4 stroke-[2.5]"></i>
+                                <span>Cek Ketersediaan</span>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- COURT CATALOG SECTION ("PILIHAN LAPANGAN") -->
+            <div id="katalog-lapangan" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-uin-greenLight text-uin-green text-xs font-bold uppercase tracking-wider mb-2">
+                            Fasilitas Arena Kampus
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-uin-black tracking-tight">
+                            Pilihan Lapangan Futsal
+                        </h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-1">
+                            Dua tipe lapangan berstandar nasional dengan perhitungan tarif otomatis sesuai spesifikasi lantai.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 2-Column Court Cards Grid -->
+                <div id="landing-courts-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-8"></div>
+            </div>
+
+            <!-- EQUIPMENT ADD-ONS SHOWCASE ("SEWA PERLENGKAPAN TAMBAHAN") -->
+            <div class="bg-white border-y border-slate-200/80 py-16 sm:py-20">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center max-w-2xl mx-auto mb-12">
+                        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold uppercase tracking-wider mb-2">
+                            Add-On Perlengkapan
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-uin-black tracking-tight">
+                            Sewa Perlengkapan Tambahan
+                        </h2>
+                        <p class="text-slate-600 text-sm sm:text-base mt-2">
+                            Lengkapi kebutuhan tanding tim Anda langsung saat melakukan reservasi jadwal. Stok terpantau secara akurat.
+                        </p>
+                    </div>
+
+                    <!-- 3-Column Equipment Grid -->
+                    <div id="landing-equipment-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+                </div>
+            </div>
+
+            <!-- 3-STEP BOOKING FLOW GUIDE -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="bg-uin-green rounded-3xl p-8 sm:p-12 text-white relative overflow-hidden shadow-glow-green">
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-5 space-y-4">
+                            <span class="px-3 py-1 rounded-full bg-uin-gold text-uin-black text-xs font-extrabold uppercase tracking-wider">
+                                Mudah &amp; Transparan
+                            </span>
+                            <h3 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+                                3 Langkah Reservasi Lapangan Tanpa Ribet
+                            </h3>
+                            <p class="text-emerald-100 text-sm leading-relaxed">
+                                Sistem kami memvalidasi jadwal secara otomatis untuk mencegah bentrok waktu dan langsung menerbitkan E-Ticket QR untuk check-in di lapangan.
+                            </p>
+                            <div class="pt-2">
+                                <button onclick="switchView('booking')" class="px-6 py-3.5 rounded-xl bg-uin-gold hover:bg-uin-goldHover text-uin-black font-bold text-sm transition-all inline-flex items-center gap-2 shadow-lg">
+                                    <span>Mulai Booking Sekarang</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-xl bg-uin-gold text-uin-black font-extrabold flex items-center justify-center mb-4">1</div>
+                                <h4 class="font-bold text-base mb-1.5">Pilih Slot Jadwal</h4>
+                                <p class="text-xs text-emerald-100 leading-relaxed">Pilih jenis lapangan (Vinyl/Sintetis), tanggal main, dan jam yang masih berstatus tersedia.</p>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-xl bg-uin-gold text-uin-black font-extrabold flex items-center justify-center mb-4">2</div>
+                                <h4 class="font-bold text-base mb-1.5">Tambah Perlengkapan</h4>
+                                <p class="text-xs text-emerald-100 leading-relaxed">Tambahkan bola futsal, rompi tim, atau sepatu jika diperlukan sesuai stok tersedia.</p>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-5">
+                                <div class="w-10 h-10 rounded-xl bg-uin-gold text-uin-black font-extrabold flex items-center justify-center mb-4">3</div>
+                                <h4 class="font-bold text-base mb-1.5">Bayar &amp; E-Ticket QR</h4>
+                                <p class="text-xs text-emerald-100 leading-relaxed">Selesaikan pembayaran via QRIS, Transfer, atau Tunai dan tunjukkan QR Code di lokasi.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 2: BOOKING & CHECKOUT ("CEK JADWAL & BOOKING")   -->
+        <!-- ===================================================== -->
+        <section id="view-booking" class="view-section hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+                
+                <!-- Breadcrumb & Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                    <div>
+                        <button onclick="switchView('beranda')" class="text-xs font-semibold text-uin-green hover:underline inline-flex items-center gap-1 mb-2">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Beranda
+                        </button>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-uin-black tracking-tight">
+                            Cek Jadwal &amp; Reservasi Lapangan
+                        </h1>
+                        <p class="text-sm text-slate-600 mt-1">Pilih lapangan, tanggal main, slot jam, serta perlengkapan tambahan.</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-uin-green"></span>
+                        <span class="text-xs font-semibold text-slate-700">Penyewa Aktif: <strong id="booking-user-display" class="text-uin-black">Sohib Maulana Jaya</strong></span>
+                    </div>
+                </div>
+
+                <!-- 2-Column Layout: 65% Selection Flow (Left) & 35% Sticky Summary (Right) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    <!-- LEFT COLUMN (7/12 ~ 60-65%) -->
+                    <div class="lg:col-span-7 xl:col-span-8 space-y-6">
+                        
+                        <!-- STEP 1: PILIH LAPANGAN & TANGGAL -->
+                        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-soft">
+                            <div class="flex items-center gap-2.5 mb-5">
+                                <span class="w-7 h-7 rounded-lg bg-uin-green text-white text-xs font-bold flex items-center justify-center">1</span>
+                                <h2 class="text-lg font-bold text-uin-black">Pilih Lapangan &amp; Tanggal Main</h2>
+                            </div>
+
+                            <!-- Court Switcher Tabs -->
+                            <div id="booking-court-tabs" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
+
+                            <!-- Date Selector Pills + Input -->
+                            <div>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Tanggal Pertandingan</label>
+                                    <input type="date" id="booking-date-input" value="2026-11-27" min="2026-11-27"
+                                        onchange="selectBookingDate(this.value)"
+                                        class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-uin-black focus:outline-none focus:ring-2 focus:ring-uin-green">
+                                </div>
+                                <div id="booking-date-pills" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+                            </div>
+                        </div>
+
+                        <!-- STEP 2: PILIH SLOT JADWAL (08:00 - 22:00) -->
+                        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-soft">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-lg bg-uin-green text-white text-xs font-bold flex items-center justify-center">2</span>
+                                    <div>
+                                        <h2 class="text-lg font-bold text-uin-black">Pilih Slot Waktu (08:00 - 22:00 WIB)</h2>
+                                        <p class="text-xs text-slate-500">Klik satu atau lebih jam yang tersedia.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Legend -->
+                                <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                                    <span class="flex items-center gap-1.5 text-slate-600">
+                                        <span class="w-3 h-3 rounded bg-white border-2 border-uin-green inline-block"></span> Tersedia
+                                    </span>
+                                    <span class="flex items-center gap-1.5 text-uin-green">
+                                        <span class="w-3 h-3 rounded bg-uin-green inline-block"></span> Dipilih
+                                    </span>
+                                    <span class="flex items-center gap-1.5 text-slate-400">
+                                        <span class="w-3 h-3 rounded bg-slate-200 inline-block"></span> Dipesan
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- 4-Column Time Slot Grid -->
+                            <div id="booking-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+                        </div>
+
+                        <!-- STEP 3: TAMBAH SEWA PERLENGKAPAN -->
+                        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-soft">
+                            <div class="flex items-center justify-between mb-5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-7 h-7 rounded-lg bg-uin-green text-white text-xs font-bold flex items-center justify-center">3</span>
+                                    <div>
+                                        <h2 class="text-lg font-bold text-uin-black">Tambah Sewa Perlengkapan <span class="text-xs font-normal text-slate-400">(Opsional)</span></h2>
+                                        <p class="text-xs text-slate-500">Biaya dihitung per sesi reservasi sesuai jumlah item.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="booking-equipment-list" class="space-y-3"></div>
+                        </div>
+
+                    </div>
+
+                    <!-- RIGHT COLUMN: STICKY ORDER SUMMARY & PAYMENT (5/12 ~ 35-40%) -->
+                    <div class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24">
+                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+                            
+                            <!-- Green Header Bar -->
+                            <div class="bg-uin-green px-6 py-4 text-white flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="receipt" class="w-5 h-5 text-uin-gold"></i>
+                                    <h3 class="font-bold text-base">Ringkasan Reservasi</h3>
+                                </div>
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-uin-gold">
+                                    Otomatis
+                                </span>
+                            </div>
+
+                            <div class="p-6 space-y-5">
+                                <!-- Selected Court & Schedule Summary -->
+                                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70 space-y-2.5 text-sm">
+                                    <div class="flex justify-between items-start gap-2">
+                                        <span class="text-slate-500 text-xs">Lapangan</span>
+                                        <span id="summary-court-name" class="font-bold text-uin-black text-right">Lapangan A - Vinyl Pro</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-slate-500 text-xs">Tanggal Main</span>
+                                        <span id="summary-date" class="font-semibold text-uin-black">Jumat, 27 Nov 2026</span>
+                                    </div>
+                                    <div class="flex justify-between items-start gap-2">
+                                        <span class="text-slate-500 text-xs">Slot Jam</span>
+                                        <span id="summary-slots" class="font-semibold text-uin-green text-right">Belum dipilih</span>
+                                    </div>
+                                </div>
+
+                                <!-- Itemized Cost Breakdown -->
+                                <div id="summary-cost-breakdown" class="space-y-2.5 text-sm border-t border-slate-100 pt-4"></div>
+
+                                <!-- Grand Total -->
+                                <div class="border-t-2 border-dashed border-slate-200 pt-4 flex items-center justify-between">
+                                    <div>
+                                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Biaya</p>
+                                        <p class="text-[11px] text-slate-400">Termasuk pajak &amp; biaya layanan</p>
+                                    </div>
+                                    <p id="summary-grand-total" class="text-2xl font-extrabold text-uin-green">Rp 0</p>
+                                </div>
+
+                                <!-- Payment Method Selector -->
+                                <div class="pt-2">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                                        Metode Pembayaran
+                                    </label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="payment-method" value="QRIS Instan" class="peer sr-only" checked>
+                                            <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-uin-green peer-checked:bg-uin-greenLight text-center transition-all">
+                                                <i data-lucide="qr-code" class="w-4 h-4 mx-auto mb-1 text-uin-green"></i>
+                                                <span class="block text-[11px] font-bold text-uin-black">QRIS</span>
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="payment-method" value="Transfer Bank" class="peer sr-only">
+                                            <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-uin-green peer-checked:bg-uin-greenLight text-center transition-all">
+                                                <i data-lucide="landmark" class="w-4 h-4 mx-auto mb-1 text-uin-green"></i>
+                                                <span class="block text-[11px] font-bold text-uin-black">Transfer</span>
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="payment-method" value="Tunai di Lokasi" class="peer sr-only">
+                                            <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-uin-green peer-checked:bg-uin-greenLight text-center transition-all">
+                                                <i data-lucide="banknote" class="w-4 h-4 mx-auto mb-1 text-uin-green"></i>
+                                                <span class="block text-[11px] font-bold text-uin-black">Tunai</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Gold Confirm & Pay Button -->
+                                <button onclick="confirmAndPayBooking()"
+                                    class="w-full py-4 px-6 rounded-xl bg-uin-gold hover:bg-uin-goldHover text-uin-black font-extrabold text-sm shadow-glow-gold transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                    <i data-lucide="check-circle-2" class="w-5 h-5 stroke-[2.5]"></i>
+                                    <span>Konfirmasi &amp; Bayar Sekarang</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 3: TENANT DASHBOARD & E-TICKET ("RIWAYAT")       -->
+        <!-- ===================================================== -->
+        <section id="view-riwayat" class="view-section hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+                
+                <!-- Top Tenant Profile Banner -->
+                <div class="bg-gradient-to-r from-uin-green to-uin-greenDark rounded-3xl p-6 sm:p-8 text-white shadow-glow-green flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="flex items-center gap-4 sm:gap-5">
+                        <div id="tenant-profile-initials" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-uin-gold text-uin-black font-extrabold text-2xl flex items-center justify-center shrink-0 shadow-lg">
+                            SM
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <h1 id="tenant-profile-name" class="text-xl sm:text-2xl font-extrabold">Sohib Maulana Jaya</h1>
+                                <span class="px-2.5 py-0.5 rounded-full bg-uin-gold text-uin-black text-xs font-bold flex items-center gap-1">
+                                    <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Penyewa Terverifikasi
+                                </span>
+                            </div>
+                            <p id="tenant-profile-meta" class="text-emerald-100 text-xs sm:text-sm">sohib.maulana@radenintan.ac.id • 0812-7890-4412 • Mahasiswa UIN Raden Intan</p>
+                        </div>
+                    </div>
+                    <button onclick="switchView('booking')" class="px-5 py-3 rounded-xl bg-uin-gold hover:bg-uin-goldHover text-uin-black font-bold text-sm shadow-lg transition-all inline-flex items-center justify-center gap-2 shrink-0">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>+ Booking Baru</span>
+                    </button>
+                </div>
+
+                <!-- Featured Active E-Ticket Card -->
+                <div id="featured-eticket-container"></div>
+
+                <!-- Reservation History Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+                    <div class="p-6 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-uin-black">Riwayat Reservasi Lapangan</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Kelola jadwal bermain, lihat E-Ticket QR, atau batalkan reservasi aktif.</p>
+                        </div>
+                        
+                        <!-- Filter Tabs -->
+                        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+                            <button onclick="setHistoryFilter('all')" data-hfilter="all" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-uin-green text-white">Semua</button>
+                            <button onclick="setHistoryFilter('aktif')" data-hfilter="aktif" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-uin-black">Aktif</button>
+                            <button onclick="setHistoryFilter('selesai')" data-hfilter="selesai" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-uin-black">Selesai</button>
+                            <button onclick="setHistoryFilter('batal')" data-hfilter="batal" class="hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-uin-black">Dibatalkan</button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3.5 px-5">Kode Booking</th>
+                                    <th class="py-3.5 px-5">Lapangan</th>
+                                    <th class="py-3.5 px-5">Jadwal Main</th>
+                                    <th class="py-3.5 px-5">Perlengkapan</th>
+                                    <th class="py-3.5 px-5">Total Biaya</th>
+                                    <th class="py-3.5 px-5">Status</th>
+                                    <th class="py-3.5 px-5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenant-history-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 4: ADMIN MANAGEMENT DASHBOARD ("PANEL ADMIN")    -->
+        <!-- ===================================================== -->
+        <section id="view-admin" class="view-section hidden">
+            
+            <!-- Dark Admin Sub-Header -->
+            <div class="bg-uin-black text-white border-b border-neutral-800">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span class="px-2.5 py-0.5 rounded bg-uin-gold text-uin-black text-[11px] font-extrabold uppercase tracking-wider">Administrator</span>
+                                <span class="text-xs text-slate-400">Manajemen Arena &amp; Laporan</span>
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Dashboard Admin &amp; Manajemen Arena</h1>
+                        </div>
+
+                        <!-- Export CSV & Export PDF Buttons -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="exportToCSV()" class="px-4 py-2.5 rounded-xl bg-white text-uin-black hover:bg-slate-100 font-bold text-xs sm:text-sm transition-all flex items-center gap-2 shadow-sm">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-uin-green"></i>
+                                <span>Export CSV</span>
+                            </button>
+                            <button onclick="exportToPDF()" class="px-4 py-2.5 rounded-xl bg-uin-green hover:bg-uin-greenDark text-white font-bold text-xs sm:text-sm transition-all flex items-center gap-2 shadow-glow-green border border-emerald-500/30">
+                                <i data-lucide="file-text" class="w-4 h-4 text-uin-gold"></i>
+                                <span>Export PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+                
+                <!-- 4 KPI SUMMARY CARDS -->
+                <div id="admin-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+
+                <!-- ADMIN MANAGEMENT TABS -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+                    <div class="border-b border-slate-200 px-6 pt-4 flex flex-wrap gap-2 bg-slate-50/70">
+                        <button onclick="switchAdminTab('reservasi')" data-atab="reservasi" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-uin-green border-t border-x border-slate-200 -mb-px">
+                            Data Reservasi &amp; Pembayaran
+                        </button>
+                        <button onclick="switchAdminTab('lapangan')" data-atab="lapangan" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-uin-black">
+                            Kelola Lapangan &amp; Tarif
+                        </button>
+                        <button onclick="switchAdminTab('perlengkapan')" data-atab="perlengkapan" class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-uin-black">
+                            Kelola Stok Perlengkapan
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: DATA RESERVASI -->
+                    <div id="admin-panel-reservasi" class="admin-tab-panel p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                            <div class="relative flex-1 max-w-md">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="admin-search-input" oninput="renderAdminReservations()" placeholder="Cari kode booking atau nama penyewa..."
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-uin-green">
+                            </div>
+                            <select id="admin-court-filter" onchange="renderAdminReservations()"
+                                class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-slate-50 focus:outline-none focus:ring-2 focus:ring-uin-green">
+                                <option value="all">Semua Lapangan</option>
+                                <option value="vinyl">Lapangan Vinyl</option>
+                                <option value="sintetis">Lapangan Sintetis</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-3.5 px-4">ID Reservasi</th>
+                                        <th class="py-3.5 px-4">Penyewa</th>
+                                        <th class="py-3.5 px-4">Lapangan</th>
+                                        <th class="py-3.5 px-4">Jadwal Main</th>
+                                        <th class="py-3.5 px-4">Metode</th>
+                                        <th class="py-3.5 px-4">Total</th>
+                                        <th class="py-3.5 px-4">Status</th>
+                                        <th class="py-3.5 px-4 text-right">Aksi Admin</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-reservations-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: KELOLA LAPANGAN & TARIF -->
+                    <div id="admin-panel-lapangan" class="admin-tab-panel hidden p-6">
+                        <div class="mb-4">
+                            <h3 class="font-bold text-base text-uin-black">Pengaturan Tarif &amp; Spesifikasi Lapangan</h3>
+                            <p class="text-xs text-slate-500">Perubahan tarif dasar, diskon Vinyl, atau biaya perawatan Sintetis langsung diperbarui pada kalkulator booking penyewa.</p>
+                        </div>
+                        <div id="admin-courts-editor" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                    </div>
+
+                    <!-- TAB 3: KELOLA STOK PERLENGKAPAN -->
+                    <div id="admin-panel-perlengkapan" class="admin-tab-panel hidden p-6">
+                        <div class="mb-4">
+                            <h3 class="font-bold text-base text-uin-black">Inventaris Perlengkapan Futsal</h3>
+                            <p class="text-xs text-slate-500">Tambah atau kurangi stok perlengkapan yang tersedia untuk disewa.</p>
+                        </div>
+                        <div id="admin-equipment-editor" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER (PITCH BLACK #0D0D0D)                              -->
+    <!-- ========================================================= -->
+    <footer class="bg-uin-black text-white border-t border-neutral-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-neutral-800">
+                
+                <!-- Brand & Crest -->
+                <div class="md:col-span-5 space-y-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="footer-logo-container" class="w-14 h-14 shrink-0"></div>
+                        <div>
+                            <h3 class="font-extrabold text-lg tracking-tight text-white">FUTSAL UIN RADEN INTAN</h3>
+                            <p class="text-xs font-semibold text-uin-gold">Unit Kegiatan &amp; Sarana Olahraga Kampus</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Campus Address & Hours -->
+                <div class="md:col-span-4 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-uin-gold">Lokasi &amp; Jam Operasional</h4>
+                    <div class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+                        <p class="flex items-start gap-2.5">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-uin-gold shrink-0 mt-0.5"></i>
+                            <span>Jl. Letnan Kolonel H. Endro Suratmin, Sukarame, Kec. Sukarame, Kota Bandar Lampung, Lampung 35131</span>
+                        </p>
+                        <p class="flex items-center gap-2.5">
+                            <i data-lucide="clock" class="w-4 h-4 text-uin-gold shrink-0"></i>
+                            <span>Setiap Hari: 08:00 - 23:00 WIB</span>
+                        </p>
+                        <p class="flex items-center gap-2.5">
+                            <i data-lucide="phone" class="w-4 h-4 text-uin-gold shrink-0"></i>
+                            <span>+62 812-7200-1968 (Admin Arena)</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Quick Navigation -->
+                <div class="md:col-span-3 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-uin-gold">Menu Cepat</h4>
+                    <ul class="space-y-2 text-xs sm:text-sm text-slate-300">
+                        <li><button onclick="switchView('beranda')" class="hover:text-uin-gold transition-colors">Beranda &amp; Katalog Lapangan</button></li>
+                        <li><button onclick="switchView('booking')" class="hover:text-uin-gold transition-colors">Cek Jadwal &amp; Booking</button></li>
+                        <li><button onclick="switchView('riwayat')" class="hover:text-uin-gold transition-colors">Riwayat &amp; E-Ticket QR</button></li>
+                        <li><button onclick="switchView('admin')" class="hover:text-uin-gold transition-colors">Dashboard Panel Admin</button></li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+                <p>&copy; 2026 Futsal UIN Raden Intan Lampung. Seluruh hak cipta dilindungi.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: E-TICKET CONFIRMATION & DETAIL MODAL             -->
+    <!-- ========================================================= -->
+    <div id="eticket-modal" onclick="if(event.target === this) closeModal('eticket-modal')" class="fixed inset-0 z-50 hidden bg-uin-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 animate-fade-in">
+            <div class="bg-uin-green px-6 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="ticket" class="w-5 h-5 text-uin-gold"></i>
+                    <h3 class="font-bold text-base">E-Ticket Reservasi Futsal</h3>
+                </div>
+                <button onclick="closeModal('eticket-modal')" class="p-1.5 rounded-lg hover:bg-white/15 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="eticket-modal-body" class="p-6"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: AUTH MODAL (MASUK / DAFTAR PENYEWA)              -->
+    <!-- ========================================================= -->
+    <div id="auth-modal" onclick="if(event.target === this) closeModal('auth-modal')" class="fixed inset-0 z-50 hidden bg-uin-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-uin-black px-6 py-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="modal-logo-container" class="w-10 h-10"></div>
+                    <div>
+                        <h3 class="font-bold text-base">Akun Penyewa UIN Raden Intan</h3>
+                        <p class="text-[11px] text-uin-gold">Ganti profil penyewa aktif untuk simulasi</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('auth-modal')" class="p-1.5 rounded-lg hover:bg-white/15 text-slate-300">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nama Lengkap Penyewa</label>
+                    <input type="text" id="auth-name-input" required value="Sohib Maulana Jaya"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-uin-green">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Email Kampus / Pribadi</label>
+                    <input type="email" id="auth-email-input" required value="sohib.maulana@radenintan.ac.id"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-uin-green">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Nomor WhatsApp</label>
+                    <input type="text" id="auth-phone-input" required value="0812-7890-4412"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-uin-green">
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="closeModal('auth-modal')" class="flex-1 py-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-uin-green hover:bg-uin-greenDark text-white text-sm font-bold shadow-glow-green">
+                        Simpan Profil
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: CONFIRMATION DIALOG (Replaces window.confirm)    -->
+    <!-- ========================================================= -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-uin-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 id="confirm-modal-title" class="font-extrabold text-lg text-uin-black">Konfirmasi Pembatalan</h3>
+                <p id="confirm-modal-desc" class="text-xs sm:text-sm text-slate-600 mt-1">Apakah Anda yakin ingin membatalkan reservasi ini? Slot jadwal akan dilepas kembali.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeModal('confirm-modal')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                    Tidak
+                </button>
+                <button id="confirm-modal-yes" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">
+                    Ya, Batalkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: PDF PRINTABLE REPORT PREVIEW                     -->
+    <!-- ========================================================= -->
+    <div id="pdf-modal" class="fixed inset-0 z-50 hidden bg-uin-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-uin-black px-6 py-4 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-uin-gold"></i>
+                    <h3 class="font-bold text-base">Pratinjau Laporan PDF</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()" class="px-4 py-1.5 rounded-xl bg-uin-gold text-uin-black font-bold text-xs flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> Cetak / Save PDF
+                    </button>
+                    <button onclick="closeModal('pdf-modal')" class="p-1.5 rounded-lg hover:bg-white/15">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="print-report-area" class="p-6 sm:p-8 overflow-y-auto space-y-6"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT OOP ARCHITECTURE & APPLICATION LOGIC           -->
+    <!-- ========================================================= -->
+    <script>
+        /* =========================================================
+         * 1. CUSTOM SVG CREST LOGO GENERATOR (FUTSAL UIN RADEN INTAN)
+         * ========================================================= */
+        function getCrestLogoSVG() {
+            return `
+            <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+                <!-- Outer Pitch Black Circle -->
+                <circle cx="100" cy="100" r="96" fill="#0D0D0D" stroke="#F2D624" stroke-width="2"/>
+                
+                <!-- Left Golden Laurel Wreath -->
+                <g fill="#F2D624">
+                    <path d="M96 168 C62 162, 34 138, 26 102 C22 82, 28 60, 42 46 C38 64, 38 86, 46 108 C54 130, 74 150, 102 162 Z"/>
+                    <ellipse cx="32" cy="116" rx="5" ry="11" transform="rotate(-35 32 116)"/>
+                    <ellipse cx="26" cy="95" rx="5" ry="11" transform="rotate(-15 26 95)"/>
+                    <ellipse cx="29" cy="73" rx="5" ry="11" transform="rotate(10 29 73)"/>
+                    <ellipse cx="38" cy="54" rx="4.5" ry="10" transform="rotate(30 38 54)"/>
+                    <ellipse cx="47" cy="136" rx="5" ry="11" transform="rotate(-55 47 136)"/>
+                    <ellipse cx="68" cy="152" rx="5" ry="11" transform="rotate(-72 68 152)"/>
+                </g>
+
+                <!-- Right Golden Laurel Wreath -->
+                <g fill="#F2D624">
+                    <path d="M104 168 C138 162, 166 138, 174 102 C178 82, 172 60, 158 46 C162 64, 162 86, 154 108 C146 130, 126 150, 98 162 Z"/>
+                    <ellipse cx="168" cy="116" rx="5" ry="11" transform="rotate(35 168 116)"/>
+                    <ellipse cx="174" cy="95" rx="5" ry="11" transform="rotate(15 174 95)"/>
+                    <ellipse cx="171" cy="73" rx="5" ry="11" transform="rotate(-10 171 73)"/>
+                    <ellipse cx="162" cy="54" rx="4.5" ry="10" transform="rotate(-30 162 54)"/>
+                    <ellipse cx="153" cy="136" rx="5" ry="11" transform="rotate(55 153 136)"/>
+                    <ellipse cx="132" cy="152" rx="5" ry="11" transform="rotate(72 132 152)"/>
+                </g>
+
+                <!-- Green Inner Ring with Gold Borders -->
+                <circle cx="100" cy="94" r="62" fill="#146B3A" stroke="#F2D624" stroke-width="3.5"/>
+                <circle cx="100" cy="94" r="41" fill="#FFFFFF" stroke="#F2D624" stroke-width="2.5"/>
+
+                <!-- Curved Text Paths -->
+                <defs>
+                    <path id="topArc" d="M 52,94 A 48,48 0 1,1 148,94"/>
+                    <path id="bottomArc" d="M 46,96 A 54,54 0 0,0 154,96"/>
+                </defs>
+                <text fill="#FFFFFF" font-family="'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="13.5" letter-spacing="2.2">
+                    <textPath href="#topArc" startOffset="50%" text-anchor="middle">FUTSAL</textPath>
+                </text>
+                <text fill="#FFFFFF" font-family="'Plus Jakarta Sans', sans-serif" font-weight="700" font-size="10.2" letter-spacing="1.2">
+                    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">UIN RADEN INTAN</textPath>
+                </text>
+
+                <!-- 3 Gold Stars Left & 3 Gold Stars Right -->
+                <g fill="#F2D624">
+                    <polygon points="51,78 53,82 57,82 54,85 55,89 51,87 47,89 48,85 45,82 49,82"/>
+                    <polygon points="48,92 50,96 54,96 51,99 52,103 48,101 44,103 45,99 42,96 46,96"/>
+                    <polygon points="52,106 54,110 58,110 55,113 56,117 52,115 48,117 49,113 46,110 50,110"/>
+
+                    <polygon points="149,78 151,82 155,82 152,85 153,89 149,87 145,89 146,85 143,82 147,82"/>
+                    <polygon points="152,92 154,96 158,96 155,99 156,103 152,101 148,103 149,99 146,96 150,96"/>
+                    <polygon points="148,106 150,110 154,110 151,113 152,117 148,115 144,117 145,113 142,110 146,110"/>
+                </g>
+
+                <!-- Center Classic Soccer Ball -->
+                <g transform="translate(100, 94)">
+                    <circle cx="0" cy="0" r="37" fill="#FFFFFF" stroke="#0D0D0D" stroke-width="2"/>
+                    <!-- Center Pentagon -->
+                    <polygon points="0,-13 12,-4 8,10 -8,10 -12,-4" fill="#0D0D0D"/>
+                    <!-- Outer Pentagons & Seams -->
+                    <polygon points="0,-37 9,-27 -9,-27" fill="#0D0D0D"/>
+                    <polygon points="34,-12 22,-16 26,-3 36,2" fill="#0D0D0D"/>
+                    <polygon points="-34,-12 -22,-16 -26,-3 -36,2" fill="#0D0D0D"/>
+                    <polygon points="22,29 12,22 23,15 30,21" fill="#0D0D0D"/>
+                    <polygon points="-22,29 -12,22 -23,15 -30,21" fill="#0D0D0D"/>
+                    <line x1="0" y1="-13" x2="0" y2="-27" stroke="#0D0D0D" stroke-width="2"/>
+                    <line x1="12" y1="-4" x2="22" y2="-11" stroke="#0D0D0D" stroke-width="2"/>
+                    <line x1="-12" y1="-4" x2="-22" y2="-11" stroke="#0D0D0D" stroke-width="2"/>
+                    <line x1="8" y1="10" x2="16" y2="20" stroke="#0D0D0D" stroke-width="2"/>
+                    <line x1="-8" y1="10" x2="-16" y2="20" stroke="#0D0D0D" stroke-width="2"/>
+                </g>
+            </svg>`;
+        }
+
+        /* =========================================================
+         * 2. OOP DOMAIN CLASSES & CUSTOM EXCEPTIONS (UML MODELING)
+         * ========================================================= */
+        class JadwalBentrokException extends Error {
+            constructor(message = "JadwalBentrokException: Slot waktu sudah dipesan!") {
+                super(message);
+                this.name = "JadwalBentrokException";
+            }
+        }
+
+        class StokHabisException extends Error {
+            constructor(message = "StokHabisException: Stok perlengkapan tidak mencukupi!") {
+                super(message);
+                this.name = "StokHabisException";
+            }
+        }
+
+        class ValidasiInputException extends Error {
+            constructor(message = "ValidasiInputException: Pilih minimal 1 slot jadwal bermain!") {
+                super(message);
+                this.name = "ValidasiInputException";
+            }
+        }
+
+        // Abstract Base Class: Lapangan
+        class Lapangan {
+            constructor(id, nama, lokasi, hargaPerJam) {
+                if (new.target === Lapangan) {
+                    throw new Error("Abstract class Lapangan cannot be instantiated directly.");
+                }
+                this.id = id;
+                this.nama = nama;
+                this.lokasi = lokasi;
+                this.hargaPerJam = hargaPerJam;
+            }
+            hitungBiaya(durasi) {
+                throw new Error("Method hitungBiaya(durasi) must be implemented.");
+            }
+            getJenis() {
+                return "Umum";
+            }
+        }
+
+        // Subclass 1: LapanganVinyl (Polymorphism: applies discount)
+        class LapanganVinyl extends Lapangan {
+            constructor(id, nama, lokasi, hargaPerJam, diskonPersen = 10, ketebalanLantai = 8) {
+                super(id, nama, lokasi, hargaPerJam);
+                this.diskonPersen = diskonPersen;
+                this.ketebalanLantai = ketebalanLantai;
+            }
+            getJenis() {
+                return "vinyl";
+            }
+            getDiskonNominal(durasi) {
+                return Math.round((this.hargaPerJam * durasi) * (this.diskonPersen / 100));
+            }
+            hitungBiaya(durasi) {
+                const subtotal = this.hargaPerJam * durasi;
+                return subtotal - this.getDiskonNominal(durasi);
+            }
+        }
+
+        // Subclass 2: LapanganSintetis (Polymorphism: adds maintenance fee)
+        class LapanganSintetis extends Lapangan {
+            constructor(id, nama, lokasi, hargaPerJam, biayaPerawatan = 15000, jenisRumput = "Sintetis Monofilament") {
+                super(id, nama, lokasi, hargaPerJam);
+                this.biayaPerawatan = biayaPerawatan;
+                this.jenisRumput = jenisRumput;
+            }
+            getJenis() {
+                return "sintetis";
+            }
+            hitungBiaya(durasi) {
+                if (durasi <= 0) return 0;
+                return (this.hargaPerJam * durasi) + this.biayaPerawatan;
+            }
+        }
+
+        /* =========================================================
+         * 3. APPLICATION STATE & INITIAL SEED DATA
+         * ========================================================= */
+        const TIME_SLOTS = [
+            "08:00 - 09:00", "09:00 - 10:00", "10:00 - 11:00", "11:00 - 12:00",
+            "12:00 - 13:00", "13:00 - 14:00", "14:00 - 15:00", "15:00 - 16:00",
+            "16:00 - 17:00", "17:00 - 18:00", "18:00 - 19:00", "19:00 - 20:00",
+            "20:00 - 21:00", "21:00 - 22:00"
+        ];
+
+        const UPCOMING_DATES = [
+            { date: "2026-11-27", dayName: "Jumat", label: "27 Nov" },
+            { date: "2026-11-28", dayName: "Sabtu", label: "28 Nov" },
+            { date: "2026-11-29", dayName: "Minggu", label: "29 Nov" },
+            { date: "2026-11-30", dayName: "Senin", label: "30 Nov" },
+            { date: "2026-12-01", dayName: "Selasa", label: "01 Des" }
+        ];
+
+        const appState = {
+            currentView: "beranda",
+            adminTab: "reservasi",
+            historyFilter: "all",
+            currentUser: {
+                id: 101,
+                nama: "Sohib Maulana Jaya",
+                email: "sohib.maulana@radenintan.ac.id",
+                noHp: "0812-7890-4412"
+            },
+            courts: [
+                new LapanganVinyl(1, "Lapangan A - Vinyl Pro", "Sport Center Indoor Timur", 120000, 10, 8),
+                new LapanganSintetis(2, "Lapangan B - Sintetis Arena", "Sport Center Indoor Barat", 150000, 15000, "Sintetis Monofilament")
+            ],
+            equipment: [
+                {
+                    id: 1,
+                    nama: "Bola Futsal Pro FIFA Quality",
+                    satuan: "sesi",
+                    hargaSewa: 15000,
+                    stok: 8,
+                    deskripsi: "Bola futsal low-bounce standar pertandingan resmi dengan daya pantul stabil."
+                },
+                {
+                    id: 2,
+                    nama: "Rompi Tim (1 Set / 10 Pcs)",
+                    satuan: "sesi",
+                    hargaSewa: 20000,
+                    stok: 5,
+                    deskripsi: "Paket 10 rompi latihan ringan & bersih untuk membedakan dua tim saat tanding."
+                },
+                {
+                    id: 3,
+                    nama: "Sepatu Futsal Arena Grip",
+                    satuan: "pasang",
+                    hargaSewa: 25000,
+                    stok: 12,
+                    deskripsi: "Tersedia ukuran 39-44 dengan sol karet non-marking khusus lantai vinyl & sintetis."
+                }
+            ],
+            bookedSlotsMap: {
+                "1_2026-11-27": ["16:00 - 17:00", "17:00 - 18:00"],
+                "2_2026-11-27": ["19:00 - 20:00", "20:00 - 21:00"],
+                "1_2026-11-28": ["09:00 - 10:00", "19:00 - 20:00"]
+            },
+            reservations: [
+                {
+                    kode: "RSV-2026-089",
+                    penyewa: "Sohib Maulana Jaya",
+                    courtId: 1,
+                    courtName: "Lapangan A - Vinyl Pro",
+                    courtType: "vinyl",
+                    date: "2026-11-27",
+                    slots: ["16:00 - 17:00", "17:00 - 18:00"],
+                    durasi: 2,
+                    perlengkapan: [
+                        { nama: "Bola Futsal Pro FIFA Quality", qty: 1, subtotal: 15000 },
+                        { nama: "Rompi Tim (1 Set / 10 Pcs)", qty: 1, subtotal: 20000 }
+                    ],
+                    totalBiaya: 251000,
+                    metodeBayar: "QRIS Instan",
+                    statusPembayaran: "lunas",
+                    statusReservasi: "aktif"
+                },
+                {
+                    kode: "RSV-2026-088",
+                    penyewa: "Sohib Maulana Jaya",
+                    courtId: 2,
+                    courtName: "Lapangan B - Sintetis Arena",
+                    courtType: "sintetis",
+                    date: "2026-11-27",
+                    slots: ["19:00 - 20:00", "20:00 - 21:00"],
+                    durasi: 2,
+                    perlengkapan: [
+                        { nama: "Bola Futsal Pro FIFA Quality", qty: 1, subtotal: 15000 }
+                    ],
+                    totalBiaya: 330000,
+                    metodeBayar: "Transfer Bank",
+                    statusPembayaran: "lunas",
+                    statusReservasi: "aktif"
+                },
+                {
+                    kode: "RSV-2026-082",
+                    penyewa: "Sohib Maulana Jaya",
+                    courtId: 1,
+                    courtName: "Lapangan A - Vinyl Pro",
+                    courtType: "vinyl",
+                    date: "2026-11-20",
+                    slots: ["20:00 - 21:00"],
+                    durasi: 1,
+                    perlengkapan: [],
+                    totalBiaya: 108000,
+                    metodeBayar: "QRIS Instan",
+                    statusPembayaran: "lunas",
+                    statusReservasi: "selesai"
+                }
+            ],
+            bookingForm: {
+                courtId: 1,
+                date: "2026-11-27",
+                selectedSlots: ["09:00 - 10:00"],
+                gearQty: { 1: 0, 2: 0, 3: 0 }
+            }
+        };
+
+        /* =========================================================
+         * 4. HELPER UTILITIES & TOAST NOTIFICATIONS
+         * ========================================================= */
+        function formatRupiah(amount) {
+            return "Rp " + Number(amount || 0).toLocaleString("id-ID");
+        }
+
+        function formatDateIndo(dateStr) {
+            const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+            const days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+            const parts = dateStr.split("-");
+            if (parts.length !== 3) return dateStr;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return `${days[d.getDay()]}, ${Number(parts[2])} ${months[d.getMonth()]} ${parts[0]}`;
+        }
+
+        function showToast(title, message, type = "success") {
+            const container = document.getElementById("toast-container");
+            const colors = {
+                success: "border-uin-green bg-white text-uin-black",
+                error: "border-red-500 bg-white text-uin-black",
+                warning: "border-amber-500 bg-white text-uin-black"
+            };
+            const iconMap = {
+                success: `<div class="w-8 h-8 rounded-xl bg-uin-greenLight text-uin-green flex items-center justify-center shrink-0"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>`,
+                error: `<div class="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0"><i data-lucide="alert-octagon" class="w-4 h-4"></i></div>`,
+                warning: `<div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>`
+            };
+
+            const toast = document.createElement("div");
+            toast.className = `pointer-events-auto p-4 rounded-2xl border-l-4 shadow-xl flex items-start gap-3 transition-all duration-300 ${colors[type] || colors.success}`;
+            toast.innerHTML = `
+                ${iconMap[type] || iconMap.success}
+                <div class="flex-1 min-w-0">
+                    <p class="text-xs font-extrabold text-uin-black">${title}</p>
+                    <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateX(20px)";
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        /* =========================================================
+         * 5. NAVIGATION & SVG ILLUSTRATION HELPERS
+         * ========================================================= */
+        function switchView(viewName) {
+            appState.currentView = viewName;
+            document.querySelectorAll(".view-section").forEach(sec => sec.classList.add("hidden"));
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove("hidden");
+
+            // Update desktop nav active state
+            document.querySelectorAll(".nav-link").forEach(btn => {
+                const navKey = btn.getAttribute("data-nav");
+                if (navKey === "admin") {
+                    btn.className = viewName === "admin"
+                        ? "nav-link px-4 py-2.5 rounded-full text-xs font-bold bg-uin-gold text-uin-black shadow-sm flex items-center gap-1.5"
+                        : "nav-link px-4 py-2.5 rounded-full text-xs font-bold bg-uin-black text-uin-gold hover:bg-neutral-800 transition-all flex items-center gap-1.5 shadow-sm";
+                } else if (navKey === viewName) {
+                    btn.className = "nav-link px-5 py-2 rounded-full text-sm font-semibold transition-all bg-uin-green text-white shadow-sm flex items-center gap-1.5";
+                } else {
+                    btn.className = "nav-link px-4 py-2 rounded-full text-sm font-medium text-slate-600 hover:text-uin-black transition-all flex items-center gap-1.5";
+                }
+            });
+
+            // Update mobile nav active state
+            document.querySelectorAll(".mobile-nav-link").forEach(btn => {
+                const navKey = btn.getAttribute("data-nav");
+                if (navKey === viewName) {
+                    btn.classList.add("bg-uin-green", "text-white", "font-semibold");
+                    btn.classList.remove("text-slate-700");
+                } else {
+                    btn.classList.remove("bg-uin-green", "text-white", "font-semibold");
+                    btn.classList.add("text-slate-700");
+                }
+            });
+
+            if (viewName === "beranda") renderLandingPage();
+            if (viewName === "booking") renderBookingPage();
+            if (viewName === "riwayat") renderRiwayatPage();
+            if (viewName === "admin") renderAdminPage();
+
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            lucide.createIcons();
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById("mobile-menu");
+            menu.classList.toggle("hidden");
+        }
+
+        function getCourtIllustrationSVG(type) {
+            if (type === "vinyl") {
+                return `
+                <svg viewBox="0 0 600 260" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="vinylGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#0E4F2B"/>
+                            <stop offset="50%" stop-color="#146B3A"/>
+                            <stop offset="100%" stop-color="#0A361D"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="600" height="260" fill="url(#vinylGrad)"/>
+                    <!-- Court Lines -->
+                    <rect x="36" y="24" width="528" height="212" rx="10" fill="none" stroke="#F2D624" stroke-width="3" stroke-opacity="0.85"/>
+                    <line x1="300" y1="24" x2="300" y2="236" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.85"/>
+                    <circle cx="300" cy="130" r="42" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.85"/>
+                    <circle cx="300" cy="130" r="4" fill="#F2D624"/>
+                    <path d="M36 82 H108 V178 H36" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.8"/>
+                    <path d="M564 82 H492 V178 H564" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-opacity="0.8"/>
+                </svg>`;
+            }
+            return `
+            <svg viewBox="0 0 600 260" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="turfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#0D0D0D"/>
+                        <stop offset="55%" stop-color="#14532D"/>
+                        <stop offset="100%" stop-color="#146B3A"/>
+                    </linearGradient>
+                    <pattern id="turfStripes" width="40" height="260" patternUnits="userSpaceOnUse">
+                        <rect width="20" height="260" fill="#FFFFFF" fill-opacity="0.03"/>
+                    </pattern>
+                </defs>
+                <rect width="600" height="260" fill="url(#turfGrad)"/>
+                <rect width="600" height="260" fill="url(#turfStripes)"/>
+                <!-- Court Lines -->
+                <rect x="36" y="24" width="528" height="212" rx="10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-opacity="0.85"/>
+                <line x1="300" y1="24" x2="300" y2="236" stroke="#F2D624" stroke-width="2.5" stroke-opacity="0.85"/>
+                <circle cx="300" cy="130" r="42" fill="none" stroke="#F2D624" stroke-width="2.5" stroke-opacity="0.85"/>
+                <circle cx="300" cy="130" r="4" fill="#FFFFFF"/>
+                <path d="M36 82 H108 V178 H36" fill="none" stroke="#F2D624" stroke-width="2.5" stroke-opacity="0.8"/>
+                <path d="M564 82 H492 V178 H564" fill="none" stroke="#F2D624" stroke-width="2.5" stroke-opacity="0.8"/>
+            </svg>`;
+        }
+
+        function getEquipmentIconSVG(id) {
+            if (id === 1) {
+                return `<div class="w-12 h-12 rounded-2xl bg-uin-green text-uin-gold flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="dribbble" class="w-6 h-6"></i></div>`;
+            }
+            if (id === 2) {
+                return `<div class="w-12 h-12 rounded-2xl bg-uin-black text-uin-gold flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="shirt" class="w-6 h-6"></i></div>`;
+            }
+            return `<div class="w-12 h-12 rounded-2xl bg-amber-100 text-uin-black flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="footprints" class="w-6 h-6"></i></div>`;
+        }
+
+        /* =========================================================
+         * 6. LANDING PAGE RENDERER & ACTIONS
+         * ========================================================= */
+        function renderLandingPage() {
+            // Update Hero live slot counts & capacity bars for today
+            const today = "2026-11-27";
+            const bookedVinyl = (appState.bookedSlotsMap[`1_${today}`] || []).length;
+            const bookedSintetis = (appState.bookedSlotsMap[`2_${today}`] || []).length;
+            const availVinyl = TIME_SLOTS.length - bookedVinyl;
+            const availSintetis = TIME_SLOTS.length - bookedSintetis;
+
+            document.getElementById("hero-avail-vinyl").textContent = `${availVinyl} Slot Tersedia`;
+            document.getElementById("hero-avail-sintetis").textContent = `${availSintetis} Slot Tersedia`;
+
+            const barVinyl = document.getElementById("hero-bar-vinyl");
+            const barSintetis = document.getElementById("hero-bar-sintetis");
+            if (barVinyl) barVinyl.style.width = `${Math.round((availVinyl / TIME_SLOTS.length) * 100)}%`;
+            if (barSintetis) barSintetis.style.width = `${Math.round((availSintetis / TIME_SLOTS.length) * 100)}%`;
+
+            // Render 2-Column Court Cards
+            const courtsGrid = document.getElementById("landing-courts-grid");
+            courtsGrid.innerHTML = appState.courts.map(court => {
+                const isVinyl = court instanceof LapanganVinyl;
+                return `
+                <div class="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-soft hover:shadow-xl transition-all duration-300 flex flex-col">
+                    <!-- Visual Pitch Banner -->
+                    <div class="relative h-52 bg-uin-black overflow-hidden">
+                        ${getCourtIllustrationSVG(court.getJenis())}
+                        <div class="absolute inset-0 bg-gradient-to-t from-uin-black/85 via-uin-black/20 to-transparent"></div>
+                        
+                        <!-- Top Badges -->
+                        <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-full bg-emerald-500 text-white text-xs font-bold shadow-md flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Tersedia
+                            </span>
+                            ${isVinyl
+                                ? `<span class="px-3 py-1 rounded-full bg-uin-gold text-uin-black text-xs font-extrabold shadow-md">Diskon ${court.diskonPersen}%</span>`
+                                : `<span class="px-3 py-1 rounded-full bg-uin-black/90 text-uin-gold border border-uin-gold/40 text-xs font-bold shadow-md">Rumput Monofilament</span>`
+                            }
+                        </div>
+
+                        <!-- Bottom Title Overlay -->
+                        <div class="absolute bottom-4 left-5 right-5 text-white">
+                            <p class="text-xs text-uin-gold font-semibold uppercase tracking-wider">${court.lokasi}</p>
+                            <h3 class="text-xl sm:text-2xl font-extrabold tracking-tight">${court.nama}</h3>
+                        </div>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div class="p-6 flex-1 flex flex-col justify-between space-y-6">
+                        <div class="space-y-4">
+                            <!-- Specs Grid -->
+                            <div class="grid grid-cols-2 gap-3">
+                                ${isVinyl ? `
+                                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                        <p class="text-[11px] text-slate-500">Ketebalan Lantai</p>
+                                        <p class="text-sm font-bold text-uin-black">${court.ketebalanLantai}mm</p>
+                                    </div>
+                                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                        <p class="text-[11px] text-slate-500">Sertifikasi Arena</p>
+                                        <p class="text-sm font-bold text-uin-green">Standar Nasional</p>
+                                    </div>
+                                ` : `
+                                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                        <p class="text-[11px] text-slate-500">Jenis Rumput</p>
+                                        <p class="text-sm font-bold text-uin-black">Sintetis Premium</p>
+                                    </div>
+                                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                        <p class="text-[11px] text-slate-500">Biaya Perawatan</p>
+                                        <p class="text-sm font-bold text-uin-green">${formatRupiah(court.biayaPerawatan)} / sesi</p>
+                                    </div>
+                                `}
+                            </div>
+
+                            <!-- Pricing Display -->
+                            <div class="pt-3 border-t border-slate-100 flex items-end justify-between">
+                                <div>
+                                    <p class="text-xs font-semibold text-slate-500">Tarif Sewa Lapangan</p>
+                                    ${isVinyl ? `
+                                        <div class="flex items-baseline gap-2 mt-0.5">
+                                            <span class="text-2xl font-extrabold text-uin-green">${formatRupiah(court.hargaPerJam)}</span>
+                                            <span class="text-xs font-medium text-slate-500">/ jam (Diskon ${court.diskonPersen}% saat checkout)</span>
+                                        </div>
+                                    ` : `
+                                        <div class="flex items-baseline gap-1.5 mt-0.5">
+                                            <span class="text-2xl font-extrabold text-uin-green">${formatRupiah(court.hargaPerJam)}</span>
+                                            <span class="text-xs font-medium text-slate-500">/ jam</span>
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="selectCourtAndBook(${court.id})"
+                            class="w-full py-3.5 px-5 rounded-xl bg-uin-green hover:bg-uin-greenDark text-white font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-glow-green">
+                            <i data-lucide="calendar-plus" class="w-4 h-4 text-uin-gold"></i>
+                            <span>Pilih Jadwal</span>
+                        </button>
+                    </div>
+                </div>`;
+            }).join("");
+
+            // Render Equipment Add-ons Showcase
+            const eqGrid = document.getElementById("landing-equipment-grid");
+            eqGrid.innerHTML = appState.equipment.map(item => `
+                <div class="bg-slate-50 rounded-2xl border border-slate-200/80 p-6 flex flex-col justify-between hover:border-uin-green/50 hover:bg-white transition-all shadow-sm">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-4">
+                            ${getEquipmentIconSVG(item.id)}
+                            <span class="px-3 py-1 rounded-full text-xs font-bold ${item.stok > 3 ? "bg-uin-greenLight text-uin-green" : "bg-amber-100 text-amber-800"}">
+                                Stok: ${item.stok} ${item.satuan}
+                            </span>
+                        </div>
+                        <h3 class="font-bold text-lg text-uin-black">${item.nama}</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${item.deskripsi}</p>
+                    </div>
+
+                    <div class="pt-5 mt-5 border-t border-slate-200/70 flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] text-slate-400">Harga Sewa</p>
+                            <p class="text-base font-extrabold text-uin-green">${formatRupiah(item.hargaSewa)} <span class="text-xs font-normal text-slate-500">/ ${item.satuan}</span></p>
+                        </div>
+                        <button onclick="quickAddEquipmentAndBook(${item.id})"
+                            class="px-4 py-2 rounded-xl bg-uin-black hover:bg-uin-green text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 text-uin-gold"></i>
+                            <span>Sewa</span>
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function handleQuickAvailability() {
+            const dateVal = document.getElementById("quick-date").value || "2026-11-27";
+            const typeVal = document.getElementById("quick-court-type").value;
+
+            appState.bookingForm.date = dateVal;
+            if (typeVal === "vinyl") appState.bookingForm.courtId = 1;
+            if (typeVal === "sintetis") appState.bookingForm.courtId = 2;
+
+            // Remove any selected slots that are already booked on the new date/court
+            const key = `${appState.bookingForm.courtId}_${dateVal}`;
+            const booked = appState.bookedSlotsMap[key] || [];
+            appState.bookingForm.selectedSlots = appState.bookingForm.selectedSlots.filter(s => !booked.includes(s));
+
+            switchView("booking");
+            showToast("Jadwal Diperbarui", `Menampilkan ketersediaan slot untuk ${formatDateIndo(dateVal)}.`, "success");
+        }
+
+        function selectCourtAndBook(courtId) {
+            appState.bookingForm.courtId = courtId;
+            const key = `${courtId}_${appState.bookingForm.date}`;
+            const booked = appState.bookedSlotsMap[key] || [];
+            appState.bookingForm.selectedSlots = appState.bookingForm.selectedSlots.filter(s => !booked.includes(s));
+            switchView("booking");
+        }
+
+        function quickAddEquipmentAndBook(eqId) {
+            const item = appState.equipment.find(e => e.id === eqId);
+            if (item && item.stok > 0) {
+                appState.bookingForm.gearQty[eqId] = Math.min(item.stok, (appState.bookingForm.gearQty[eqId] || 0) + 1);
+            }
+            switchView("booking");
+            showToast("Perlengkapan Ditambahkan", `${item.nama} ditambahkan ke ringkasan reservasi.`, "success");
+        }
+
+        /* =========================================================
+         * 7. BOOKING & CHECKOUT PAGE RENDERERS & OOP LOGIC
+         * ========================================================= */
+        function renderBookingPage() {
+            const form = appState.bookingForm;
+            const activeCourt = appState.courts.find(c => c.id === form.courtId);
+            document.getElementById("booking-user-display").textContent = appState.currentUser.nama;
+            document.getElementById("booking-date-input").value = form.date;
+
+            // 1. Render Court Tabs
+            const courtTabs = document.getElementById("booking-court-tabs");
+            courtTabs.innerHTML = appState.courts.map(court => {
+                const isSelected = court.id === form.courtId;
+                const isVinyl = court instanceof LapanganVinyl;
+                return `
+                <button onclick="selectBookingCourt(${court.id})"
+                    class="p-4 rounded-2xl border-2 text-left transition-all ${isSelected ? "border-uin-green bg-uin-greenLight/60 shadow-sm" : "border-slate-200 bg-white hover:border-slate-300"}">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-xs font-extrabold uppercase tracking-wider ${isSelected ? "text-uin-green" : "text-slate-400"}">
+                            ${isVinyl ? "Vinyl Pro • Diskon 10%" : "Sintetis • +Perawatan"}
+                        </span>
+                        ${isSelected ? `<i data-lucide="check-circle-2" class="w-4 h-4 text-uin-green"></i>` : ""}
+                    </div>
+                    <p class="font-bold text-sm sm:text-base text-uin-black">${court.nama}</p>
+                    <p class="text-xs font-semibold text-slate-600 mt-1">${formatRupiah(court.hargaPerJam)} / jam</p>
+                </button>`;
+            }).join("");
+
+            // 2. Render Date Pills
+            const datePills = document.getElementById("booking-date-pills");
+            datePills.innerHTML = UPCOMING_DATES.map(d => {
+                const isSelected = d.date === form.date;
+                return `
+                <button onclick="selectBookingDate('${d.date}')"
+                    class="py-2.5 px-3 rounded-xl border text-center transition-all ${isSelected ? "bg-uin-green border-uin-green text-white shadow-sm" : "bg-slate-50 border-slate-200 text-slate-700 hover:border-uin-green"}">
+                    <span class="block text-[11px] ${isSelected ? "text-uin-gold font-bold" : "text-slate-400"}">${d.dayName}</span>
+                    <span class="block text-xs sm:text-sm font-extrabold mt-0.5">${d.label}</span>
+                </button>`;
+            }).join("");
+
+            // 3. Render 4-Column Time Slot Grid
+            const slotKey = `${form.courtId}_${form.date}`;
+            const bookedList = appState.bookedSlotsMap[slotKey] || [];
+            const slotsGrid = document.getElementById("booking-slots-grid");
+
+            slotsGrid.innerHTML = TIME_SLOTS.map(slot => {
+                const isBooked = bookedList.includes(slot);
+                const isSelected = form.selectedSlots.includes(slot);
+
+                if (isBooked) {
+                    return `
+                    <button onclick="toggleTimeSlot('${slot}')"
+                        class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed text-left relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold line-through">${slot}</span>
+                            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider mt-1 text-red-500">Dipesan</span>
+                    </button>`;
+                }
+
+                if (isSelected) {
+                    return `
+                    <button onclick="toggleTimeSlot('${slot}')"
+                        class="p-3 rounded-xl bg-uin-green border-2 border-uin-green text-white text-left shadow-glow-green transition-all transform scale-[1.02]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold">${slot}</span>
+                            <span class="w-4 h-4 rounded-full bg-uin-gold text-uin-black flex items-center justify-center">
+                                <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                            </span>
+                        </div>
+                        <span class="block text-[10px] font-bold uppercase tracking-wider mt-1 text-uin-gold">Dipilih</span>
+                    </button>`;
+                }
+
+                return `
+                <button onclick="toggleTimeSlot('${slot}')"
+                    class="p-3 rounded-xl bg-white border-2 border-uin-green/40 hover:border-uin-green text-uin-black text-left transition-all">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold">${slot}</span>
+                        <span class="w-2 h-2 rounded-full bg-uin-green"></span>
+                    </div>
+                    <span class="block text-[10px] font-semibold uppercase tracking-wider mt-1 text-uin-green">Tersedia</span>
+                </button>`;
+            }).join("");
+
+            // 4. Render Equipment Steppers
+            const eqList = document.getElementById("booking-equipment-list");
+            eqList.innerHTML = appState.equipment.map(item => {
+                const qty = form.gearQty[item.id] || 0;
+                return `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border ${qty > 0 ? "border-uin-green bg-uin-greenLight/40" : "border-slate-200 bg-slate-50/60"}">
+                    <div class="flex items-center gap-3.5">
+                        ${getEquipmentIconSVG(item.id)}
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-sm text-uin-black">${item.nama}</h4>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-600">
+                                    Stok: ${item.stok}
+                                </span>
+                            </div>
+                            <p class="text-xs font-bold text-uin-green mt-0.5">${formatRupiah(item.hargaSewa)} <span class="font-normal text-slate-500">/ ${item.satuan}</span></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 self-end sm:self-center">
+                        <button onclick="updateEquipmentQty(${item.id}, -1)"
+                            class="w-9 h-9 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-uin-black font-bold flex items-center justify-center transition-colors">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                        </button>
+                        <span class="w-8 text-center font-extrabold text-sm text-uin-black">${qty}</span>
+                        <button onclick="updateEquipmentQty(${item.id}, 1)"
+                            class="w-9 h-9 rounded-xl bg-uin-green hover:bg-uin-greenDark text-white font-bold flex items-center justify-center transition-colors">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join("");
+
+            // 5. Render Sticky Summary Card
+            updateBookingSummary(activeCourt);
+            lucide.createIcons();
+        }
+
+        function selectBookingCourt(courtId) {
+            appState.bookingForm.courtId = courtId;
+            const key = `${courtId}_${appState.bookingForm.date}`;
+            const booked = appState.bookedSlotsMap[key] || [];
+            appState.bookingForm.selectedSlots = appState.bookingForm.selectedSlots.filter(s => !booked.includes(s));
+            renderBookingPage();
+        }
+
+        function selectBookingDate(dateStr) {
+            appState.bookingForm.date = dateStr;
+            const key = `${appState.bookingForm.courtId}_${dateStr}`;
+            const booked = appState.bookedSlotsMap[key] || [];
+            appState.bookingForm.selectedSlots = appState.bookingForm.selectedSlots.filter(s => !booked.includes(s));
+            renderBookingPage();
+        }
+
+        function toggleTimeSlot(slot) {
+            const form = appState.bookingForm;
+            const key = `${form.courtId}_${form.date}`;
+            const booked = appState.bookedSlotsMap[key] || [];
+
+            try {
+                if (booked.includes(slot)) {
+                    throw new JadwalBentrokException(`Slot ${slot} sudah dipesan! Silakan pilih jam lain yang berstatus Tersedia.`);
+                }
+
+                const idx = form.selectedSlots.indexOf(slot);
+                if (idx > -1) {
+                    form.selectedSlots.splice(idx, 1);
+                } else {
+                    form.selectedSlots.push(slot);
+                    form.selectedSlots.sort();
+                }
+                renderBookingPage();
+            } catch (err) {
+                if (err instanceof JadwalBentrokException) {
+                    showToast("JadwalBentrokException", err.message, "error");
+                }
+            }
+        }
+
+        function updateEquipmentQty(eqId, delta) {
+            const item = appState.equipment.find(e => e.id === eqId);
+            const current = appState.bookingForm.gearQty[eqId] || 0;
+            const next = current + delta;
+
+            try {
+                if (next < 0) return;
+                if (next > item.stok) {
+                    throw new StokHabisException(`Maksimal stok ${item.nama} yang tersedia saat ini adalah ${item.stok} ${item.satuan}.`);
+                }
+                appState.bookingForm.gearQty[eqId] = next;
+                renderBookingPage();
+            } catch (err) {
+                if (err instanceof StokHabisException) {
+                    showToast("StokHabisException", err.message, "warning");
+                }
+            }
+        }
+
+        function updateBookingSummary(activeCourt) {
+            const form = appState.bookingForm;
+            const durasi = form.selectedSlots.length;
+            const isVinyl = activeCourt instanceof LapanganVinyl;
+
+            document.getElementById("summary-court-name").textContent = activeCourt.nama;
+            document.getElementById("summary-date").textContent = formatDateIndo(form.date);
+            document.getElementById("summary-slots").textContent = durasi > 0
+                ? `${form.selectedSlots.join(", ")} (${durasi} Jam)`
+                : "Belum dipilih";
+
+            const baseCourtTotal = activeCourt.hargaPerJam * durasi;
+            const courtFinalCost = durasi > 0 ? activeCourt.hitungBiaya(durasi) : 0;
+
+            let gearSubtotal = 0;
+            const gearLines = [];
+            appState.equipment.forEach(item => {
+                const qty = form.gearQty[item.id] || 0;
+                if (qty > 0) {
+                    const sub = qty * item.hargaSewa;
+                    gearSubtotal += sub;
+                    gearLines.push(`${qty}x ${item.nama}`);
+                }
+            });
+
+            const grandTotal = courtFinalCost + gearSubtotal;
+            const breakdownEl = document.getElementById("summary-cost-breakdown");
+
+            let html = `
+                <div class="flex justify-between text-slate-600">
+                    <span>Sewa Lapangan (${durasi} jam x ${formatRupiah(activeCourt.hargaPerJam)})</span>
+                    <span class="font-semibold text-uin-black">${formatRupiah(baseCourtTotal)}</span>
+                </div>
+            `;
+
+            if (durasi > 0) {
+                if (isVinyl) {
+                    const diskonNom = activeCourt.getDiskonNominal(durasi);
+                    html += `
+                    <div class="flex justify-between text-emerald-700 font-medium">
+                        <span>Diskon Lapangan Vinyl (-${activeCourt.diskonPersen}%)</span>
+                        <span>-${formatRupiah(diskonNom)}</span>
+                    </div>`;
+                } else {
+                    html += `
+                    <div class="flex justify-between text-amber-700 font-medium">
+                        <span>Biaya Perawatan Sintetis</span>
+                        <span>+${formatRupiah(activeCourt.biayaPerawatan)}</span>
+                    </div>`;
+                }
+            }
+
+            html += `
+                <div class="flex justify-between text-slate-600">
+                    <span>Perlengkapan ${gearLines.length ? `(${gearLines.join(", ")})` : ""}</span>
+                    <span class="font-semibold text-uin-black">${formatRupiah(gearSubtotal)}</span>
+                </div>
+            `;
+
+            breakdownEl.innerHTML = html;
+            document.getElementById("summary-grand-total").textContent = formatRupiah(grandTotal);
+        }
+
+        function confirmAndPayBooking() {
+            const form = appState.bookingForm;
+            const activeCourt = appState.courts.find(c => c.id === form.courtId);
+
+            try {
+                if (form.selectedSlots.length === 0) {
+                    throw new ValidasiInputException("Silakan pilih minimal 1 slot jam bermain sebelum melakukan pembayaran.");
+                }
+
+                const durasi = form.selectedSlots.length;
+                const courtCost = activeCourt.hitungBiaya(durasi);
+                let gearTotal = 0;
+                const rentedGear = [];
+
+                appState.equipment.forEach(item => {
+                    const qty = form.gearQty[item.id] || 0;
+                    if (qty > 0) {
+                        const sub = qty * item.hargaSewa;
+                        gearTotal += sub;
+                        item.stok -= qty; // Deduct stock
+                        rentedGear.push({ nama: item.nama, qty, subtotal: sub });
+                    }
+                });
+
+                const totalBiaya = courtCost + gearTotal;
+                const paymentMethod = document.querySelector('input[name="payment-method"]:checked')?.value || "QRIS Instan";
+                const newCode = `RSV-2026-0${90 + appState.reservations.length}`;
+
+                // Mark slots as booked
+                const slotKey = `${form.courtId}_${form.date}`;
+                if (!appState.bookedSlotsMap[slotKey]) appState.bookedSlotsMap[slotKey] = [];
+                appState.bookedSlotsMap[slotKey].push(...form.selectedSlots);
+
+                // Create Reservation record
+                const newReservation = {
+                    kode: newCode,
+                    penyewa: appState.currentUser.nama,
+                    courtId: activeCourt.id,
+                    courtName: activeCourt.nama,
+                    courtType: activeCourt.getJenis(),
+                    date: form.date,
+                    slots: [...form.selectedSlots],
+                    durasi,
+                    perlengkapan: rentedGear,
+                    totalBiaya,
+                    metodeBayar: paymentMethod,
+                    statusPembayaran: paymentMethod === "Tunai di Lokasi" ? "pending" : "lunas",
+                    statusReservasi: "aktif"
+                };
+
+                appState.reservations.unshift(newReservation);
+
+                // Reset form selection
+                form.selectedSlots = [];
+                form.gearQty = { 1: 0, 2: 0, 3: 0 };
+
+                updateBadges();
+                showToast("Reservasi Berhasil!", `Kode Booking ${newCode} telah diterbitkan.`, "success");
+                openETicketModal(newReservation);
+                renderBookingPage();
+
+            } catch (err) {
+                if (err instanceof ValidasiInputException) {
+                    showToast("ValidasiInputException", err.message, "error");
+                }
+            }
+        }
+
+        /* =========================================================
+         * 8. TENANT DASHBOARD & E-TICKET QR RENDERER
+         * ========================================================= */
+        function generateQRCodeSVG(seedText) {
+            let cells = "";
+            let hash = 0;
+            for (let i = 0; i < seedText.length; i++) {
+                hash = ((hash << 5) - hash) + seedText.charCodeAt(i);
+                hash |= 0;
+            }
+            const size = 11;
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if ((r < 3 && c < 3) || (r < 3 && c > size - 4) || (r > size - 4 && c < 3)) continue;
+                    const bit = Math.abs((hash + r * 31 + c * 17) % 3) === 0;
+                    if (bit) {
+                        cells += `<rect x="${12 + c * 8}" y="${12 + r * 8}" width="6.5" height="6.5" rx="1" fill="#0D0D0D"/>`;
+                    }
+                }
+            }
+            return `
+            <svg viewBox="0 0 112 112" class="w-28 h-28 mx-auto bg-white p-1.5 rounded-xl border border-slate-200" xmlns="http://www.w3.org/2000/svg">
+                <rect x="12" y="12" width="22" height="22" rx="3" fill="none" stroke="#146B3A" stroke-width="3.5"/>
+                <rect x="18" y="18" width="10" height="10" rx="1" fill="#0D0D0D"/>
+                
+                <rect x="78" y="12" width="22" height="22" rx="3" fill="none" stroke="#146B3A" stroke-width="3.5"/>
+                <rect x="84" y="18" width="10" height="10" rx="1" fill="#0D0D0D"/>
+                
+                <rect x="12" y="78" width="22" height="22" rx="3" fill="none" stroke="#146B3A" stroke-width="3.5"/>
+                <rect x="18" y="84" width="10" height="10" rx="1" fill="#0D0D0D"/>
+                ${cells}
+            </svg>`;
+        }
+
+        function renderETicketCardHTML(res) {
+            const gearText = res.perlengkapan.length > 0
+                ? res.perlengkapan.map(g => `${g.qty}x ${g.nama}`).join(", ")
+                : "Tidak ada perlengkapan tambahan";
+
+            const isPaid = res.statusPembayaran === "lunas";
+
+            return `
+            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-soft overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                <!-- Left Ticket Details -->
+                <div class="lg:col-span-8 p-6 sm:p-8 space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-3 py-1 rounded-lg bg-uin-black text-uin-gold font-mono text-xs font-extrabold tracking-wider">
+                                #${res.kode}
+                            </span>
+                            <span class="text-xs font-semibold text-slate-400">E-Ticket Resmi</span>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold ${isPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"} flex items-center gap-1.5">
+                            <i data-lucide="${isPaid ? "check-circle-2" : "clock"}" class="w-3.5 h-3.5"></i>
+                            ${isPaid ? "Pembayaran Lunas" : "Menunggu Pembayaran Tunai"}
+                        </span>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-uin-black">${res.courtName}</h3>
+                        <p class="text-sm font-semibold text-uin-green mt-1 flex items-center gap-2">
+                            <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+                            <span>${formatDateIndo(res.date)} • ${res.slots.join(", ")} (${res.durasi} Jam)</span>
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100 text-xs">
+                        <div>
+                            <p class="text-slate-400">Nama Penyewa</p>
+                            <p class="font-bold text-uin-black text-sm mt-0.5">${res.penyewa}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-400">Perlengkapan Sewa</p>
+                            <p class="font-semibold text-slate-700 mt-0.5">${gearText}</p>
+                        </div>
+                        <div>
+                            <p class="text-slate-400">Total Dibayar (${res.metodeBayar})</p>
+                            <p class="font-extrabold text-uin-green text-base mt-0.5">${formatRupiah(res.totalBiaya)}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right QR Check-in Stub -->
+                <div class="lg:col-span-4 bg-slate-50 border-t lg:border-t-0 lg:border-l-2 border-dashed border-slate-200 p-6 flex flex-col items-center justify-center text-center relative">
+                    <div class="hidden lg:block ticket-cutout-top"></div>
+                    <div class="hidden lg:block ticket-cutout-bottom"></div>
+                    
+                    ${generateQRCodeSVG(res.kode)}
+                    <p class="text-xs font-extrabold text-uin-black mt-3">Scan QR Check-In</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Tunjukkan ke petugas pos arena sebelum masuk lapangan</p>
+                </div>
+            </div>`;
+        }
+
+        function renderRiwayatPage() {
+            document.getElementById("tenant-profile-name").textContent = appState.currentUser.nama;
+            document.getElementById("tenant-profile-meta").textContent = `${appState.currentUser.email} • ${appState.currentUser.noHp} • Mahasiswa UIN Raden Intan`;
+
+            // Featured Active E-Ticket
+            const activeRes = appState.reservations.find(r => r.statusReservasi === "aktif");
+            const featuredContainer = document.getElementById("featured-eticket-container");
+            if (activeRes) {
+                featuredContainer.innerHTML = `
+                    <div class="mb-2 flex items-center justify-between">
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">E-Ticket Aktif Berikutnya</h2>
+                    </div>
+                    ${renderETicketCardHTML(activeRes)}
+                `;
+            } else {
+                featuredContainer.innerHTML = "";
+            }
+
+            // Filter history table
+            const filtered = appState.reservations.filter(r => {
+                if (appState.historyFilter === "all") return true;
+                return r.statusReservasi === appState.historyFilter;
+            });
+
+            const tbody = document.getElementById("tenant-history-tbody");
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 text-sm">Tidak ada data reservasi pada kategori ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(res => {
+                const gearSummary = res.perlengkapan.length > 0
+                    ? res.perlengkapan.map(g => `${g.qty}x ${g.nama}`).join(", ")
+                    : "-";
+
+                const statusBadge = {
+                    aktif: `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Aktif</span>`,
+                    selesai: `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">Selesai</span>`,
+                    batal: `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Dibatalkan</span>`
+                }[res.statusReservasi];
+
+                return `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="py-4 px-5 font-mono text-xs font-extrabold text-uin-black">#${res.kode}</td>
+                    <td class="py-4 px-5 font-bold text-uin-black">${res.courtName}</td>
+                    <td class="py-4 px-5 text-xs text-slate-600">
+                        <span class="font-semibold text-uin-black block">${formatDateIndo(res.date)}</span>
+                        <span>${res.slots.join(", ")}</span>
+                    </td>
+                    <td class="py-4 px-5 text-xs text-slate-600">${gearSummary}</td>
+                    <td class="py-4 px-5 font-extrabold text-uin-green">${formatRupiah(res.totalBiaya)}</td>
+                    <td class="py-4 px-5">${statusBadge}</td>
+                    <td class="py-4 px-5 text-right space-x-1.5 whitespace-nowrap">
+                        <button onclick="openETicketByCode('${res.kode}')" class="px-3 py-1.5 rounded-lg bg-uin-greenLight text-uin-green hover:bg-uin-green hover:text-white text-xs font-bold transition-colors">
+                            E-Ticket
+                        </button>
+                        ${res.statusReservasi === "aktif" ? `
+                            <button onclick="promptCancelReservation('${res.kode}')" class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors">
+                                Batalkan
+                            </button>
+                        ` : ""}
+                    </td>
+                </tr>`;
+            }).join("");
+
+            lucide.createIcons();
+        }
+
+        function setHistoryFilter(filter) {
+            appState.historyFilter = filter;
+            document.querySelectorAll(".hfilter-btn").forEach(btn => {
+                if (btn.getAttribute("data-hfilter") === filter) {
+                    btn.className = "hfilter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-uin-green text-white";
+                } else {
+                    btn.className = "hfilter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-uin-black";
+                }
+            });
+            renderRiwayatPage();
+        }
+
+        function promptCancelReservation(kode) {
+            const modal = document.getElementById("confirm-modal");
+            document.getElementById("confirm-modal-title").textContent = `Batalkan Reservasi #${kode}?`;
+            document.getElementById("confirm-modal-desc").textContent = "Slot waktu akan dilepas kembali menjadi Tersedia dan stok perlengkapan akan dikembalikan.";
+            
+            const yesBtn = document.getElementById("confirm-modal-yes");
+            yesBtn.onclick = () => {
+                cancelReservation(kode);
+                closeModal("confirm-modal");
+            };
+            modal.classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function cancelReservation(kode) {
+            const res = appState.reservations.find(r => r.kode === kode);
+            if (!res) return;
+
+            res.statusReservasi = "batal";
+            res.statusPembayaran = "gagal";
+
+            // Release booked slots
+            const slotKey = `${res.courtId}_${res.date}`;
+            if (appState.bookedSlotsMap[slotKey]) {
+                appState.bookedSlotsMap[slotKey] = appState.bookedSlotsMap[slotKey].filter(s => !res.slots.includes(s));
+            }
+
+            // Restore equipment stock
+            res.perlengkapan.forEach(rented => {
+                const eq = appState.equipment.find(e => e.nama === rented.nama);
+                if (eq) eq.stok += rented.qty;
+            });
+
+            updateBadges();
+            showToast("Reservasi Dibatalkan", `Kode #${kode} dibatalkan dan slot jadwal kembali tersedia.`, "warning");
+            if (appState.currentView === "riwayat") renderRiwayatPage();
+            if (appState.currentView === "admin") renderAdminPage();
+        }
+
+        /* =========================================================
+         * 9. ADMIN DASHBOARD RENDERERS & EXPORTABLE INTERFACE
+         * ========================================================= */
+        function renderAdminPage() {
+            const paidRevenue = appState.reservations
+                .filter(r => r.statusPembayaran === "lunas" && r.statusReservasi !== "batal")
+                .reduce((acc, r) => acc + r.totalBiaya, 0);
+
+            const activeCount = appState.reservations.filter(r => r.statusReservasi === "aktif").length;
+            const totalStock = appState.equipment.reduce((acc, e) => acc + e.stok, 0);
+
+            const kpiGrid = document.getElementById("admin-kpi-grid");
+            kpiGrid.innerHTML = `
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-soft">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pendapatan Bulan Ini</span>
+                        <div class="w-9 h-9 rounded-xl bg-uin-greenLight text-uin-green flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-extrabold text-uin-black">${formatRupiah(paidRevenue)}</p>
+                    <p class="text-xs text-emerald-600 font-semibold mt-1">Status Pembayaran Lunas</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-soft">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Reservasi Aktif</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-extrabold text-uin-black">${activeCount} Booking</p>
+                    <p class="text-xs text-slate-500 mt-1">Total ${appState.reservations.length} transaksi tercatat</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-soft">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Okupansi Lapangan</span>
+                        <div class="w-9 h-9 rounded-xl bg-slate-900 text-uin-gold flex items-center justify-center">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-extrabold text-uin-black">Vinyl 78% • Sintetis 85%</p>
+                    <p class="text-xs text-uin-green font-semibold mt-1">Jam Puncak: 16:00 - 22:00 WIB</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-soft">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Alert Stok Perlengkapan</span>
+                        <div class="w-9 h-9 rounded-xl bg-uin-greenLight text-uin-green flex items-center justify-center">
+                            <i data-lucide="package-check" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-extrabold text-uin-black">${totalStock} Unit Ready</p>
+                    <p class="text-xs text-slate-500 mt-1">Bola, Rompi Tim, Sepatu Futsal</p>
+                </div>
+            `;
+
+            renderAdminReservations();
+            renderAdminCourtsEditor();
+            renderAdminEquipmentEditor();
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tab) {
+            appState.adminTab = tab;
+            document.querySelectorAll(".admin-tab-btn").forEach(btn => {
+                if (btn.getAttribute("data-atab") === tab) {
+                    btn.className = "admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-uin-green border-t border-x border-slate-200 -mb-px";
+                } else {
+                    btn.className = "admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-uin-black";
+                }
+            });
+            document.querySelectorAll(".admin-tab-panel").forEach(p => p.classList.add("hidden"));
+            document.getElementById(`admin-panel-${tab}`).classList.remove("hidden");
+        }
+
+        function renderAdminReservations() {
+            const query = (document.getElementById("admin-search-input")?.value || "").toLowerCase();
+            const courtFilter = document.getElementById("admin-court-filter")?.value || "all";
+
+            const filtered = appState.reservations.filter(r => {
+                const matchText = r.kode.toLowerCase().includes(query) || r.penyewa.toLowerCase().includes(query);
+                const matchCourt = courtFilter === "all" || r.courtType === courtFilter;
+                return matchText && matchCourt;
+            });
+
+            const tbody = document.getElementById("admin-reservations-tbody");
+            tbody.innerHTML = filtered.map(res => {
+                const payBadge = res.statusPembayaran === "lunas"
+                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Lunas</span>`
+                    : res.statusPembayaran === "pending"
+                        ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Pending</span>`
+                        : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Batal</span>`;
+
+                return `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3.5 px-4 font-mono text-xs font-extrabold text-uin-black">#${res.kode}</td>
+                    <td class="py-3.5 px-4 font-semibold text-uin-black">${res.penyewa}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="text-xs font-bold block text-uin-black">${res.courtName}</span>
+                        <span class="text-[11px] uppercase font-semibold ${res.courtType === "vinyl" ? "text-uin-green" : "text-amber-700"}">${res.courtType}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-600">
+                        <span class="block font-semibold text-uin-black">${formatDateIndo(res.date)}</span>
+                        <span>${res.slots.join(", ")}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-medium text-slate-600">${res.metodeBayar}</td>
+                    <td class="py-3.5 px-4 font-extrabold text-uin-green">${formatRupiah(res.totalBiaya)}</td>
+                    <td class="py-3.5 px-4">${payBadge}</td>
+                    <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
+                        ${res.statusPembayaran === "pending" && res.statusReservasi === "aktif" ? `
+                            <button onclick="adminConfirmPayment('${res.kode}')" class="px-2.5 py-1.5 rounded-lg bg-uin-green text-white text-xs font-bold hover:bg-uin-greenDark">
+                                Konfirmasi Lunas
+                            </button>
+                        ` : ""}
+                        ${res.statusReservasi === "aktif" ? `
+                            <button onclick="promptCancelReservation('${res.kode}')" class="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50">
+                                Hapus
+                            </button>
+                        ` : ""}
+                    </td>
+                </tr>`;
+            }).join("");
+        }
+
+        function adminConfirmPayment(kode) {
+            const res = appState.reservations.find(r => r.kode === kode);
+            if (res) {
+                res.statusPembayaran = "lunas";
+                showToast("Pembayaran Dikonfirmasi", `Reservasi #${kode} telah ditandai Lunas.`, "success");
+                renderAdminPage();
+            }
+        }
+
+        function renderAdminCourtsEditor() {
+            const container = document.getElementById("admin-courts-editor");
+            container.innerHTML = appState.courts.map(court => {
+                const isVinyl = court instanceof LapanganVinyl;
+                return `
+                <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-extrabold text-base text-uin-black">${court.nama}</h4>
+                        <span class="px-2.5 py-0.5 rounded bg-uin-black text-uin-gold text-xs font-bold">
+                            ${isVinyl ? "Tipe Vinyl" : "Tipe Sintetis"}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Harga Per Jam (Rp)</label>
+                            <input type="number" step="5000" value="${court.hargaPerJam}"
+                                onchange="updateCourtParameter(${court.id}, 'harga', this.value)"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+                        </div>
+                        ${isVinyl ? `
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Diskon Member (%)</label>
+                                <input type="number" min="0" max="50" value="${court.diskonPersen}"
+                                    onchange="updateCourtParameter(${court.id}, 'diskon', this.value)"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+                            </div>
+                        ` : `
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Biaya Perawatan (Rp)</label>
+                                <input type="number" step="5000" value="${court.biayaPerawatan}"
+                                    onchange="updateCourtParameter(${court.id}, 'perawatan', this.value)"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
+                            </div>
+                        `}
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        function updateCourtParameter(courtId, field, rawVal) {
+            const court = appState.courts.find(c => c.id === courtId);
+            const val = Math.max(0, Number(rawVal) || 0);
+            if (field === "harga") court.hargaPerJam = val;
+            if (field === "diskon") court.diskonPersen = val;
+            if (field === "perawatan") court.biayaPerawatan = val;
+            showToast("Tarif Diperbarui", `Pengaturan ${court.nama} berhasil disimpan.`, "success");
+        }
+
+        function renderAdminEquipmentEditor() {
+            const container = document.getElementById("admin-equipment-editor");
+            container.innerHTML = appState.equipment.map(item => `
+                <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-4">
+                    <div>
+                        <h4 class="font-bold text-sm text-uin-black">${item.nama}</h4>
+                        <p class="text-xs text-uin-green font-bold mt-0.5">${formatRupiah(item.hargaSewa)} / ${item.satuan}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+                        <span class="text-xs font-semibold text-slate-500">Stok Tersedia: <strong class="text-uin-black">${item.stok}</strong></span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="adminAdjustStock(${item.id}, -1)" class="w-8 h-8 rounded-lg border border-slate-300 bg-white font-bold text-sm">-</button>
+                            <button onclick="adminAdjustStock(${item.id}, 1)" class="w-8 h-8 rounded-lg bg-uin-green text-white font-bold text-sm">+</button>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function adminAdjustStock(eqId, delta) {
+            const item = appState.equipment.find(e => e.id === eqId);
+            if (!item) return;
+            item.stok = Math.max(0, item.stok + delta);
+            renderAdminEquipmentEditor();
+            renderAdminPage();
+        }
+
+        /* =========================================================
+         * 10. EXPORTABLE INTERFACE: CSV & PDF REPORT GENERATORS
+         * ========================================================= */
+        function exportToCSV() {
+            const headers = ["Kode Booking", "Penyewa", "Lapangan", "Jenis", "Tanggal Main", "Slot Jam", "Durasi (Jam)", "Total Biaya", "Metode Bayar", "Status Bayar", "Status Reservasi"];
+            const rows = appState.reservations.map(r => [
+                r.kode,
+                `"${r.penyewa}"`,
+                `"${r.courtName}"`,
+                r.courtType,
+                r.date,
+                `"${r.slots.join("; ")}"`,
+                r.durasi,
+                r.totalBiaya,
+                `"${r.metodeBayar}"`,
+                r.statusPembayaran,
+                r.statusReservasi
+            ]);
+
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "laporan-reservasi-futsal-uin-raden-intan.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast("Export CSV Berhasil", "File laporan-reservasi-futsal-uin-raden-intan.csv telah diunduh.", "success");
+        }
+
+        function exportToPDF() {
+            const reportArea = document.getElementById("print-report-area");
+            const totalOmzet = appState.reservations
+                .filter(r => r.statusPembayaran === "lunas" && r.statusReservasi !== "batal")
+                .reduce((sum, r) => sum + r.totalBiaya, 0);
+
+            reportArea.innerHTML = `
+                <div class="flex items-center justify-between border-b-2 border-uin-black pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14">${getCrestLogoSVG()}</div>
+                        <div>
+                            <h2 class="text-xl font-extrabold text-uin-black">FUTSAL UIN RADEN INTAN LAMPUNG</h2>
+                            <p class="text-xs text-slate-600">Laporan Rekapitulasi Penyewaan Lapangan &amp; Perlengkapan</p>
+                        </div>
+                    </div>
+                    <div class="text-right text-xs text-slate-500">
+                        <p class="font-bold text-uin-black">Tanggal Cetak:</p>
+                        <p>27 November 2026</p>
+                    </div>
+                </div>
+
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-uin-green text-white">
+                            <th class="p-2.5 border border-uin-green">Kode</th>
+                            <th class="p-2.5 border border-uin-green">Penyewa</th>
+                            <th class="p-2.5 border border-uin-green">Lapangan</th>
+                            <th class="p-2.5 border border-uin-green">Jadwal</th>
+                            <th class="p-2.5 border border-uin-green">Status</th>
+                            <th class="p-2.5 border border-uin-green text-right">Total Biaya</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${appState.reservations.map(r => `
+                            <tr>
+                                <td class="p-2.5 border border-slate-300 font-mono font-bold">#${r.kode}</td>
+                                <td class="p-2.5 border border-slate-300">${r.penyewa}</td>
+                                <td class="p-2.5 border border-slate-300">${r.courtName}</td>
+                                <td class="p-2.5 border border-slate-300">${formatDateIndo(r.date)} (${r.slots.join(", ")})</td>
+                                <td class="p-2.5 border border-slate-300 uppercase font-bold">${r.statusPembayaran}</td>
+                                <td class="p-2.5 border border-slate-300 text-right font-bold">${formatRupiah(r.totalBiaya)}</td>
+                            </tr>
+                        `).join("")}
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-slate-100 font-extrabold text-sm">
+                            <td colspan="5" class="p-3 border border-slate-300 text-right">Total Pendapatan Lunas:</td>
+                            <td class="p-3 border border-slate-300 text-right text-uin-green">${formatRupiah(totalOmzet)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+
+            document.getElementById("pdf-modal").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        /* =========================================================
+         * 11. MODALS & INITIALIZATION
+         * ========================================================= */
+        function openETicketModal(res) {
+            document.getElementById("eticket-modal-body").innerHTML = renderETicketCardHTML(res);
+            document.getElementById("eticket-modal").classList.remove("hidden");
+            lucide.createIcons();
+        }
+
+        function openETicketByCode(kode) {
+            const res = appState.reservations.find(r => r.kode === kode);
+            if (res) openETicketModal(res);
+        }
+
+        function openAuthModal() {
+            document.getElementById("auth-name-input").value = appState.currentUser.nama;
+            document.getElementById("auth-email-input").value = appState.currentUser.email;
+            document.getElementById("auth-phone-input").value = appState.currentUser.noHp;
+            document.getElementById("auth-modal").classList.remove("hidden");
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            appState.currentUser.nama = document.getElementById("auth-name-input").value.trim();
+            appState.currentUser.email = document.getElementById("auth-email-input").value.trim();
+            appState.currentUser.noHp = document.getElementById("auth-phone-input").value.trim();
+
+            const nameParts = appState.currentUser.nama.split(/\s+/).filter(Boolean);
+            const shortName = nameParts.slice(0, 2).join(" ");
+            const initials = nameParts.slice(0, 2).map(n => n[0].toUpperCase()).join("") || "U";
+
+            document.getElementById("auth-btn-label").textContent = shortName;
+            document.getElementById("navbar-user-initials").textContent = initials;
+            document.getElementById("tenant-profile-initials").textContent = initials;
+
+            closeModal("auth-modal");
+            showToast("Profil Diperbarui", `Selamat datang, ${appState.currentUser.nama}!`, "success");
+
+            if (appState.currentView === "booking") renderBookingPage();
+            if (appState.currentView === "riwayat") renderRiwayatPage();
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add("hidden");
+        }
+
+        function updateBadges() {
+            const activeCount = appState.reservations.filter(r => r.statusReservasi === "aktif").length;
+            document.getElementById("nav-badge-count").textContent = activeCount;
+            document.getElementById("mobile-badge-count").textContent = activeCount;
+        }
+
+        window.onload = function () {
+            const crestSVG = getCrestLogoSVG();
+            document.getElementById("navbar-logo-container").innerHTML = crestSVG;
+            document.getElementById("hero-logo-container").innerHTML = crestSVG;
+            document.getElementById("footer-logo-container").innerHTML = crestSVG;
+            document.getElementById("modal-logo-container").innerHTML = crestSVG;
+
+            updateBadges();
+            renderLandingPage();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>

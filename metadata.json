@@ -1,0 +1,6 @@
+{
+  "name": "Unmasking AI — SPK Pemilihan Tools AI Gratis untuk Mahasiswa",
+  "description": "Sistem Pendukung Keputusan (SPK) berbasis metode SAW dan data empiris 99 mahasiswa untuk memilih tools AI gratis terbaik dalam membantu mengerjakan tugas kuliah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
