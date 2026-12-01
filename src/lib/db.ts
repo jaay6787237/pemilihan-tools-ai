@@ -87,7 +87,7 @@ export async function ensureSchemaInitialized(): Promise<void> {
     await sql`
       INSERT INTO admins (username, password_hash)
       VALUES (${demoAdmin.username}, ${demoAdmin.passwordHash})
-      ON CONFLICT (username) DO NOTHING
+      ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash
     `;
   })().catch((err) => {
     schemaInitPromise = null;

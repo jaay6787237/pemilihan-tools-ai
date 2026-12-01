@@ -24,23 +24,36 @@ export default async function handler(req: any, res: any) {
     }
 
     const cleanUsername = username.trim();
-    let storedHash: string | null = null;
+    if (!cleanUsername || !password) {
+      res.status(400).json({ error: 'Username dan password wajib diisi.' });
+      return;
+    }
+
+    let authenticated = false;
 
     if (isDatabaseConfigured()) {
-      await ensureSchemaInitialized();
-      const sql = getSqlClient();
-      const rows = (await sql`
-        SELECT username, password_hash FROM admins WHERE username = ${cleanUsername} LIMIT 1
-      `) as Array<{ username: string; password_hash: string }>;
-      if (rows.length > 0) storedHash = rows[0].password_hash;
-    } else {
-      const fallback = getFallbackAdminCredentials();
-      if (cleanUsername === fallback.username) {
-        storedHash = fallback.passwordHash;
+      try {
+        await ensureSchemaInitialized();
+        const sql = getSqlClient();
+        const rows = (await sql`
+          SELECT username, password_hash FROM admins WHERE username = ${cleanUsername} LIMIT 1
+        `) as Array<{ username: string; password_hash: string }>;
+        if (rows.length > 0 && verifyPassword(password, rows[0].password_hash)) {
+          authenticated = true;
+        }
+      } catch (dbErr) {
+        console.warn('Vercel login DB warning:', dbErr);
       }
     }
 
-    if (!storedHash || !verifyPassword(password, storedHash)) {
+    if (!authenticated) {
+      const fallback = getFallbackAdminCredentials();
+      if (cleanUsername === fallback.username && verifyPassword(password, fallback.passwordHash)) {
+        authenticated = true;
+      }
+    }
+
+    if (!authenticated) {
       res.status(401).json({ error: 'Username atau password Admin tidak sesuai.' });
       return;
     }

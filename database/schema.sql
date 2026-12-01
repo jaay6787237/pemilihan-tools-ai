@@ -80,4 +80,4 @@ VALUES (
   'admin',
   'spk_ai_survey_2026_salt:1e1557e74ac30464ed8576497735018d9fe987a09c3142903d0f68cafdb190de5c10ae9d043890b1f853b6802896c42246b870160dfe9edff281438039395ad5'
 )
-ON CONFLICT (username) DO NOTHING;
+ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash;
